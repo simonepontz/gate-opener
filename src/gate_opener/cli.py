@@ -116,7 +116,9 @@ def cmd_image(args: argparse.Namespace) -> int:
         if not reads:
             print(f"{path}: no plate found")
         for read in reads:
-            if not decider.is_good(read):
+            if read.cut:
+                verdict = "rejected (part of the plate is outside the picture)"
+            elif not decider.is_good(read):
                 verdict = "rejected (format, confidence or size)"
             else:
                 verdict = "allowed" if read.text in config.allowed_plates else "not on the list"

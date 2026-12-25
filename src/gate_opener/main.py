@@ -6,7 +6,7 @@ import os
 import time
 from pathlib import Path
 
-from .camera import Camera, MotionDetector, crop
+from .camera import Camera, MotionDetector, crop, search_area
 from .config import Config
 from .decision import Decider, Read
 from .hass import HomeAssistant, HomeAssistantError
@@ -59,7 +59,7 @@ class App:
         view = None
         try:
             if config.web.enabled:
-                view = LiveView(config.web, config.web_password, camera)
+                view = LiveView(config.web, config.web_password, camera, config.camera.roi)
                 log.info("live view on port %d", view.port)
             motion = MotionDetector(config.motion.threshold)
             active_until = last_scan = float("-inf")
@@ -69,7 +69,8 @@ class App:
                 number, frame = camera.next(number)
                 now = time.monotonic()
                 self._status.write(frame.shape[1], frame.shape[0], now)
-                if not config.motion.enabled or motion.moved(crop(frame, config.camera.roi)[0]):
+                area = search_area(frame, config.camera.roi)
+                if not config.motion.enabled or motion.moved(crop(frame, area)):
                     active_until = now + config.motion.hold_s
                 if now > active_until and now - last_scan < config.motion.idle_scan_s:
                     time.sleep(0.05)

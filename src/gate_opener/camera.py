@@ -15,19 +15,25 @@ log = logging.getLogger(__name__)
 
 
 Frame = np.ndarray[Any, Any]
+Box = tuple[int, int, int, int]  # left, top, right, bottom
 
 
 class CameraError(Exception):
     pass
 
 
-def crop(frame: Frame, roi: list[float]) -> tuple[Frame, int, int]:
-    """Cut out the part to search. Returns the view and its left and top position."""
+def search_area(frame: Frame, roi: list[float]) -> Box:
+    """camera.roi in pixels of this frame."""
     height, width = frame.shape[:2]
     left, top = int(roi[0] * width), int(roi[1] * height)
     right = min(width, left + round(roi[2] * width))
     bottom = min(height, top + round(roi[3] * height))
-    return np.ascontiguousarray(frame[top:bottom, left:right]), left, top
+    return left, top, right, bottom
+
+
+def crop(frame: Frame, area: Box) -> Frame:
+    left, top, right, bottom = area
+    return np.ascontiguousarray(frame[top:bottom, left:right])
 
 
 class _Source(Protocol):

@@ -23,6 +23,22 @@
     "wrong_opens": 0,
     "stranger_opens": 0
   },
+  "public: day, plate 700 px, wider than the search area": {
+    "photos": 61,
+    "read": 59,
+    "opens": 58,
+    "wrong": 0,
+    "wrong_opens": 0,
+    "stranger_opens": 0
+  },
+  "public: day, plate 120 px, cut by the search area": {
+    "photos": 61,
+    "read": 61,
+    "opens": 61,
+    "wrong": 0,
+    "wrong_opens": 0,
+    "stranger_opens": 0
+  },
   "public: night filter, plate 100 px": {
     "photos": 61,
     "read": 57,

@@ -1,6 +1,6 @@
 [project]
 name = "gate-opener"
-version = "0.1.0"
+version = "0.1.1"
 description = "Opens a gate through Home Assistant when a camera reads an allowed number plate"
 readme = "README.md"
 license = "MIT"

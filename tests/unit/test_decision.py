@@ -1,8 +1,8 @@
 import pytest
 
-from gate_opener.decision import Decider
+from gate_opener.decision import Decider, Read
 
-from .conftest import config, read
+from .conftest import MINE, config, read
 
 
 def feed(decider, frames, start=100.0, step=1.0):
@@ -65,3 +65,9 @@ def test_opens_again_after_leaving():
 def test_cooldown_applies_to_second_car():
     opened = feed(Decider(config()), [[read()]] * 3 + [[read("XY987ZW")]] * 100)
     assert opened == [102.0, 162.0]
+
+
+def test_cut_plate_never_counts():
+    decider = Decider(config())
+    cut = Read(MINE, 0.99, (10, 10, 130, 40), cut=True)
+    assert [decider.update([cut], float(second)) for second in range(5)] == [None] * 5
