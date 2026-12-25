@@ -4,16 +4,16 @@ A Raspberry Pi camera reads the number plate of a car at your gate. If the plate
 your list, the program asks Home Assistant to open the gate. The recognition runs on the
 Pi. No external server is used, and pictures are not stored.
 
-Status: version 0.1.0 has not yet run on a real Pi, with a real camera, or with a real
-Home Assistant. It is made for Italian plates (`AB123CD`).
+Status: it runs on a Raspberry Pi 3 with a camera, and has read a plate from a picture of a
+car. It has not yet been tested with a real car at a gate. It is made for Italian plates (`AB123CD`).
 
 ## Install on a Raspberry Pi
 
 You need a Pi 3 or newer with Raspberry Pi OS Lite (64-bit), based on Debian 13, a
 Raspberry Pi camera or a USB camera, and a gate that is already in Home Assistant.
 
-    tar -xzf gate-opener-0.1.0-pi.tar.gz
-    sudo ./gate-opener-0.1.0-pi/install.sh
+    tar -xzf gate-opener-0.1.1-pi.tar.gz
+    sudo ./gate-opener-0.1.1-pi/install.sh
 
 The script installs everything, then asks for the Home Assistant address, the gate
 entity, an access token and the allowed plates. It starts in test mode. Then:

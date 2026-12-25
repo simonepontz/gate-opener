@@ -12,7 +12,9 @@
 | Home Assistant | 2026.12.2 or later, on another computer. That version has a [critical security fix](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/). |
 
 The front plate of an Italian car is 36 cm wide. With Camera Module 3 at 1280x720 it is
-about 118 px wide at 3 m, 89 px at 4 m and 71 px at 5 m. Aim for 80 px or more.
+about 118 px wide at 3 m, 89 px at 4 m and 71 px at 5 m. The rear plate is 52 cm wide, so
+about 170 px at 3 m. Aim for 80 px or more, and for less than the width of the search area
+(640 px with the standard settings).
 
 ## First installation
 
@@ -28,8 +30,8 @@ about 118 px wide at 3 m, 89 px at 4 m and 71 px at 5 m. Aim for 80 px or more.
 
    Or on the Pi, with an archive from the GitHub release page:
 
-       tar -xzf gate-opener-0.1.0-pi.tar.gz
-       sudo ./gate-opener-0.1.0-pi/install.sh
+       tar -xzf gate-opener-0.1.1-pi.tar.gz
+       sudo ./gate-opener-0.1.1-pi/install.sh
 
 4. Answer the questions. The token is not shown while you type.
 5. Check:
@@ -38,8 +40,9 @@ about 118 px wide at 3 m, 89 px at 4 m and 71 px at 5 m. Aim for 80 px or more.
 
 6. Aim the camera. In `/etc/gate-opener/config.yaml` set `web.enabled: true`, and in
    `/etc/gate-opener/secrets.yaml` set `web_password`. Then
-   `sudo systemctl restart gate-opener` and open `http://gatepi.local:8080`. Set
-   `camera.roi` to the place where the car stops.
+   `sudo systemctl restart gate-opener` and open `http://gatepi.local:8080`. The
+   white frame is the search area. The whole plate must be inside it where the car stops.
+   Change `camera.roi` if it is not. A plate that is cut gets an orange box.
 7. Watch the log for some days and nights with `sudo gate-opener logs`. Look for
    "dry run: would open".
 8. Stand near the gate and run `sudo gate-opener enable`.
@@ -103,6 +106,8 @@ add it with `sudo systemctl edit gate-opener`:
 | Sign | Try |
 |---|---|
 | Camera: "picamera2 not found" or "no camera detected" | `rpicam-hello --list-cameras`. Check the cable. |
+| Live view: orange box, "plate cut off" | Part of the plate is outside the picture. Move the camera back or turn it. |
+| Wrong text in the live view | Is the whole plate inside the white frame? If you test with a photo of a car, hold it far enough away. |
 | Plate not in the log | Live view: is the plate inside the area, and 80 px wide or more? |
 | Works by day, not at night | More light. Move the camera away from the headlights. Then try a fixed `shutter_us` and `gain`. |
 | Too slow | `gate-opener bench`. `detector_size: 256` is faster but misses many small plates. A Pi 4 or 5 is better. |

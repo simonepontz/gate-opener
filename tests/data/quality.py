@@ -81,13 +81,14 @@ def own_photos() -> dict[str, list[Photo]]:
     return groups
 
 
-def scene(photo: Photo, plate_width: int) -> Frame:
-    """The photo scaled and moved so that its plate is in the middle of a 1280x720 picture."""
+def scene(photo: Photo, plate_width: int, centre: int = 640) -> Frame:
+    """The photo scaled and moved so that its plate is in a 1280x720 picture, at half the height
+    and with its middle at `centre` pixels from the left."""
     assert photo.box is not None
     left, top, width, height = photo.box
     scale = plate_width / width
     move = np.array(
-        [[scale, 0, 640 - scale * (left + width / 2)], [0, scale, 360 - scale * (top + height / 2)]]
+        [[scale, 0, centre - scale * (left + width / 2)], [0, scale, 360 - scale * (top + height / 2)]]
     )
     # Without some blur, a strongly reduced photo gets jagged edges.
     smooth = cv2.GaussianBlur(photo.image, (0, 0), 0.4 / scale) if scale < 1 else photo.image
@@ -101,9 +102,9 @@ def light(frame: Frame, level: float, gamma: float, noise: float, rng: np.random
     return np.asarray(np.clip(table[frame] + grain, 0, 255), np.uint8)
 
 
-def in_the_middle(read: Read) -> bool:
+def is_at(read: Read, x: int) -> bool:
     x1, y1, x2, y2 = read.box
-    return x1 <= 640 <= x2 and y1 <= 360 <= y2
+    return x1 <= x <= x2 and y1 <= 360 <= y2
 
 
 def score(
@@ -149,26 +150,31 @@ def measure() -> dict[str, Score]:
     if PUBLIC_PHOTOS.is_dir():
         photos = public_photos(re.compile(config.plate_patterns[0]))
         recognizer = Recognizer(config.recognition, CENTRE)
-        for name, width, level, gamma, noise in (
-            ("day, plate 120 px", 120, 1.0, 1.0, 0.01),
-            ("day, plate 80 px", 80, 1.0, 1.0, 0.01),
-            ("day, plate 60 px", 60, 1.0, 1.0, 0.01),
-            ("night filter, plate 100 px", 100, 0.35, 1.5, 0.03),
+        for name, width, centre, level, gamma, noise in (
+            ("day, plate 120 px", 120, 640, 1.0, 1.0, 0.01),
+            ("day, plate 80 px", 80, 640, 1.0, 1.0, 0.01),
+            ("day, plate 60 px", 60, 640, 1.0, 1.0, 0.01),
+            # The search area is 640 px wide and ends at 960.
+            ("day, plate 700 px, wider than the search area", 700, 640, 1.0, 1.0, 0.01),
+            ("day, plate 120 px, cut by the search area", 120, 940, 1.0, 1.0, 0.01),
+            ("night filter, plate 100 px", 100, 640, 0.35, 1.5, 0.03),
         ):
 
             def frames(
                 photo: Photo,
                 rng: np.random.Generator,
                 width: int = width,
+                centre: int = centre,
                 look: tuple[float, float, float] = (level, gamma, noise),
             ) -> Iterator[Frame]:
-                picture = scene(photo, width)
+                picture = scene(photo, width, centre)
                 return (light(picture, *look, rng) for _ in repeats)
 
-            # Other cars in the photo have no label, so only the middle counts.
-            results[f"public: {name}"] = score(
-                photos, frames, lambda f: [r for r in recognizer.read(f) if in_the_middle(r)], config
-            )
+            # Other cars in the photo have no label, so only the plate in this place counts.
+            def read(frame: Frame, centre: int = centre) -> list[Read]:
+                return [r for r in recognizer.read(frame) if is_at(r, centre)]
+
+            results[f"public: {name}"] = score(photos, frames, read, config)
 
     recognizer_full = Recognizer(config.recognition, FULL)
     for group, photos in own_photos().items():
