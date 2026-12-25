@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+fi
+if [ "$1" = purge ]; then
+    rm -rf /etc/gate-opener /var/lib/gate-opener
+    if getent passwd gate-opener >/dev/null && command -v deluser >/dev/null; then
+        deluser --quiet --system gate-opener || true
+    fi
+fi

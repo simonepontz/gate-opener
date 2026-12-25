@@ -1,0 +1,34 @@
+[Unit]
+Description=Gate opener with plate recognition
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/gate-opener run
+Restart=always
+RestartSec=10
+User=gate-opener
+Group=gate-opener
+SupplementaryGroups=video
+Environment=HOME=/run/gate-opener ORT_DISABLE_TELEMETRY=1
+RuntimeDirectory=gate-opener
+# Only root can read the token. systemd hands a private copy to this service.
+LoadCredential=secrets.yaml:/etc/gate-opener/secrets.yaml
+MemoryMax=700M
+
+# No contact with the internet: only this computer and home network addresses.
+IPAddressDeny=any
+IPAddressAllow=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fc00::/7
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

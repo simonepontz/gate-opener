@@ -1,0 +1,9 @@
+#!/usr/bin/python3 -I
+# -I: ignore PYTHON* variables and packages in the user's home folder.
+import sys
+
+sys.path.insert(0, "/usr/lib/gate-opener/python")
+
+from gate_opener.cli import main  # noqa: E402
+
+sys.exit(main())
