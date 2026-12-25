@@ -1,0 +1,11 @@
+Package: gate-opener
+Version: @VERSION@
+Architecture: arm64
+Maintainer: Gate opener project <root@localhost>
+Installed-Size: @SIZE@
+Section: misc
+Priority: optional
+Depends: python3 (>= 3.13~), python3 (<< 3.14), python3-numpy (>= 1:2.2), python3-numpy (<< 1:2.4), python3-yaml, python3-picamera2, libnss-mdns, adduser
+Description: Opens a gate when a camera reads an allowed number plate
+ Reads Italian number plates on the Raspberry Pi and tells Home Assistant to
+ open the gate. The recognition models are included. No external server is used.

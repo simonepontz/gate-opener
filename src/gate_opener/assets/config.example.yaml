@@ -1,0 +1,77 @@
+# Settings of the gate opener. "sudo gate-opener setup" fills in the main ones.
+# After a change by hand: sudo systemctl restart gate-opener
+# The Home Assistant token is not here. It is in secrets.yaml, in the same folder.
+
+# While true, the program only logs what it would do. The gate never moves.
+# "sudo gate-opener enable" and "sudo gate-opener disable" change this.
+dry_run: true
+
+# Plates that may open the gate. Spaces and dashes are ignored. Example:
+# allowed_plates:
+#   AB123CD: "Maria"
+allowed_plates: {}
+
+# Accepted plate formats (regular expressions, after removing spaces).
+# Italian plates since 1994: two letters, three digits, two letters.
+# The letters I, O, Q and U are not used.
+# To add Italian motorcycles, append: "[A-HJ-NPR-TV-Z]{2}[0-9]{5}"
+plate_patterns:
+  - "[A-HJ-NPR-TV-Z]{2}[0-9]{3}[A-HJ-NPR-TV-Z]{2}"
+
+camera:
+  type: picamera       # "picamera" (ribbon cable), "usb", or "file" (for tests)
+  device: 0            # usb: a number or a /dev/v4l/by-id/ path. file: a video or image
+  width: 1280
+  height: 720
+  fps: 10
+  # Part of the picture to search: [left, top, width, height] as fractions.
+  # Half the width and height finds far more plates than the full picture.
+  # Set this so that it covers the place where the car stops.
+  roi: [0.25, 0.4, 0.5, 0.5]
+
+  # The next four apply to "picamera" only.
+  exposure_mode: short # prefers a short shutter time, to reduce motion blur
+  shutter_us: null     # fixed shutter in microseconds, null = automatic
+  gain: null           # fixed gain, null = automatic
+  lens_position: null  # Camera Module 3: 1 / distance in metres (4 m = 0.25).
+                       # null = continuous autofocus
+
+recognition:
+  detector_size: 384   # 256 is faster, but misses many plates narrower than 100 px
+  threads: 3           # leaves one of the four cores for the camera and the web page
+  detector_confidence: 0.4
+  min_char_confidence: 0.85   # the weakest character must reach this
+  min_plate_width_px: 50      # ignore plates that are too small to read well
+
+decision:
+  required_reads: 3    # same plate in this many different frames...
+  window_s: 10         # ...within this many seconds
+  cooldown_s: 60       # minimum time between two openings
+  rearm_s: 30          # a plate must be out of view this long before it can open again
+
+motion:
+  enabled: true        # run recognition only when something moves (less heat)
+  threshold: 0.01      # fraction of the picture that must change
+  hold_s: 8            # keep looking this long after the last movement
+  idle_scan_s: 5       # look anyway this often, so a parked car stays known
+
+home_assistant:
+  url: http://homeassistant.local:8123
+  entity_id: null      # for example cover.gate. Also button, input_button, switch, script, lock
+  service: null        # null = chosen from the entity type
+  # Entity that says whether the gate is open. For a cover, null uses the cover.
+  # Set this if entity_id is a button or switch that toggles the gate,
+  # otherwise a command may close a gate that is already open.
+  state_entity: null
+  skip_when_state: ["open", "opening"]   # for a door sensor use ["on"]
+  timeout_s: 10
+
+web:
+  enabled: false       # live view, for aiming the camera and for Home Assistant
+  host: 0.0.0.0
+  port: 8080
+  username: gate       # the password is web_password in secrets.yaml
+  fps: 2
+
+# Unknown plates are other people's data. By default the log hides them.
+log_unknown_plates: false

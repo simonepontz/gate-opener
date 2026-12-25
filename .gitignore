@@ -1,0 +1,13 @@
+.venv/
+.cache/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+/build/
+/dist/
+/models/
+# Never commit a real configuration: it holds plates and a token.
+/config.yaml
+/secrets.yaml

@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # The release calls this workflow too, so the workflow name is part of the group.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: extractions/setup-just@v4
+      - run: just lint
+      - run: just test
+
+  data-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: extractions/setup-just@v4
+      - uses: actions/cache@v6
+        with:
+          path: |
+            models
+            .cache/openalpr
+          key: data-${{ hashFiles('models.toml', 'scripts/fetch_photos.py') }}
+      - run: just data-test
+
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: extractions/setup-just@v4
+      - run: just package
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: dist/
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+  install-test:
+    needs: package
+    # A real ARM64 computer, so no emulation is needed.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: dist
+      - run: bash scripts/test_install.sh

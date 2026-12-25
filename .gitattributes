@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+# Your own test photos go to Git LFS.
+tests/data/photos/** filter=lfs diff=lfs merge=lfs -text
+tests/data/photos/README.md !filter !diff !merge text
