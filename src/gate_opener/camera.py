@@ -4,6 +4,7 @@ works on old pictures."""
 import logging
 import threading
 import time
+from collections.abc import Mapping
 from typing import Any, Protocol
 
 import cv2
@@ -36,20 +37,39 @@ class _Source(Protocol):
     def close(self) -> None: ...
 
 
+def is_usb(info: Mapping[str, Any]) -> bool:
+    """libcamera lists USB cameras too. Only their Id tells them apart."""
+    return "usb" in str(info.get("Id", "")).lower()
+
+
+def check_ribbon_camera() -> None:
+    """Raise CameraError if there is no ribbon camera. Does not open it, so the service can use it."""
+    try:
+        from picamera2 import Picamera2
+    except ImportError as err:
+        raise CameraError(
+            "picamera2 not found. Install python3-picamera2 with apt and create the "
+            "virtual environment with --system-site-packages"
+        ) from err
+    cameras = Picamera2.global_camera_info()
+    if not cameras:
+        raise CameraError("no Raspberry Pi camera detected. Test with: rpicam-hello --list-cameras")
+    if all(is_usb(info) for info in cameras):
+        raise CameraError(
+            "the settings say Raspberry Pi camera, but only a USB camera is connected. "
+            "Run: sudo gate-opener setup"
+        )
+
+
 class _PiCamera:
     """Raspberry Pi camera on the ribbon cable. Needs Raspberry Pi OS and picamera2."""
 
     def __init__(self, config: CameraConfig):
-        try:
-            from libcamera import controls
-            from picamera2 import Picamera2
-        except ImportError as err:
-            raise CameraError(
-                "picamera2 not found. Install python3-picamera2 with apt and create the "
-                "virtual environment with --system-site-packages"
-            ) from err
-        if not Picamera2.global_camera_info():
-            raise CameraError("no Raspberry Pi camera detected. Test with: rpicam-hello --list-cameras")
+        check_ribbon_camera()
+        from libcamera import controls
+        from picamera2 import Picamera2
+
+        # Picamera2 puts USB cameras last, so camera 0 is the ribbon camera.
         self._camera = Picamera2()
         # In picamera2 "RGB888" means B, G, R byte order, which is what OpenCV uses.
         self._camera.configure(

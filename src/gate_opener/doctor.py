@@ -9,7 +9,7 @@ from pathlib import Path
 
 import cv2
 
-from .camera import Camera
+from .camera import Camera, check_ribbon_camera
 from .config import Config
 from .hass import HomeAssistant
 from .recognizer import Recognizer
@@ -54,6 +54,8 @@ def check_camera(config: Config) -> Result:
         try:
             status = json.loads(STATUS.read_text())
         except (OSError, ValueError):
+            if config.camera.type == "picamera":
+                check_ribbon_camera()  # the service may be failing and restarting because of this
             return "warn", "the service has not reported a picture yet. Try again in 30 seconds"
         age = time.time() - status["time"]
         text = f"service gets {status['width']}x{status['height']} pictures, last report {age:.0f} s ago"
