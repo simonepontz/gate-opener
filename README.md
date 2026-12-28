@@ -22,6 +22,9 @@ entity, an access token and the allowed plates. It starts in test mode. Then:
     sudo gate-opener logs       see what it reads
     sudo gate-opener enable     leave test mode: allowed plates open the gate
 
+If you change the camera later, run `sudo gate-opener setup` again. See
+[USB camera](docs/deploy.md#usb-camera).
+
 [docs/deploy.md](docs/deploy.md) has the full steps, the camera position, upgrades and
 rollback.
 
