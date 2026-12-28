@@ -158,6 +158,6 @@ add it with `sudo systemctl edit gate-opener`:
 | Works by day, not at night | More light. Move the camera away from the headlights. With the ribbon camera, then try a fixed `shutter_us` and `gain`. |
 | Too slow | `gate-opener bench`. `detector_size: 256` is faster but misses many small plates. A Pi 4 or 5 is better. |
 | Home Assistant: "token not accepted" | Create a new token and run `sudo gate-opener setup`. |
-| Log: "Control FrameDurationLimits is not advertised by libcamera", and the service restarts again and again | The settings say `picamera`, but only a USB camera is connected. Run `sudo gate-opener setup`. Until then, doctor can show only "the service has not reported a picture yet". |
+| Camera: "the settings say Raspberry Pi camera, but only a USB camera is connected" | Run `sudo gate-opener setup`. Older versions, such as 0.1.0, do not show this message. There the log says "Control FrameDurationLimits is not advertised by libcamera", and doctor can show only "the service has not reported a picture yet". |
 | Camera: "cannot open USB camera" | Is it plugged in? Compare `ls /dev/v4l/by-id/` with `sudo grep -A 2 '^camera:' /etc/gate-opener/config.yaml`. Then run `sudo gate-opener setup`. |
 | `config.yaml`: "Permission denied" | Only root and the service can read it. Put `sudo` before the command. |
