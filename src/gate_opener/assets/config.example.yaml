@@ -18,6 +18,9 @@ allowed_plates: {}
 plate_patterns:
   - "[A-HJ-NPR-TV-Z]{2}[0-9]{3}[A-HJ-NPR-TV-Z]{2}"
 
+# "sudo gate-opener setup" finds the camera and sets type and device.
+# USB camera by hand: list the paths with "ls /dev/v4l/by-id/" and use the one that ends
+# in video-index0. A number such as 0 also works, but it can change after a restart.
 camera:
   type: picamera       # "picamera" (ribbon cable), "usb", or "file" (for tests)
   device: 0            # usb: a number or a /dev/v4l/by-id/ path. file: a video or image
@@ -29,7 +32,7 @@ camera:
   # Set this so that it covers the place where the car stops.
   roi: [0.25, 0.4, 0.5, 0.5]
 
-  # The next four apply to "picamera" only.
+  # The next four apply to "picamera" only. They do nothing on a USB camera.
   exposure_mode: short # prefers a short shutter time, to reduce motion blur
   shutter_us: null     # fixed shutter in microseconds, null = automatic
   gain: null           # fixed gain, null = automatic
