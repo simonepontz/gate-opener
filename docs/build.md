@@ -16,6 +16,10 @@ The result is `dist/gate-opener-<version>-pi.tar.gz`, about 48 MB:
 | `config.example.yaml` | All settings with explanations |
 | `SHA256SUMS` | Checked by `install.sh` |
 
+Build it and install it on a Pi with one command:
+
+    just deploy pi@gatepi.local
+
 ## Why it is made this way
 
 - The needed system packages are in `packaging/debian/control`, not in a script. apt
@@ -45,7 +49,8 @@ rolls back and removes it. It needs Docker, and on a PC also ARM emulation (see
 
 ## Release
 
-1. Change `version` in `pyproject.toml`, run `uv lock`, and merge to `main`.
+1. Change `version` in `pyproject.toml`, run `uv lock`, change the version in the commands of
+   `README.md` and `docs/deploy.md`, and merge to `main`.
 2. Tag it:
 
        git tag v0.2.0

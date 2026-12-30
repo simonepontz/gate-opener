@@ -21,37 +21,70 @@ about 170 px at 3 m. Aim for 80 px or more, and for less than the width of the s
 
 ## First installation
 
-1. In Raspberry Pi Imager choose "Raspberry Pi OS Lite (64-bit)". Set the host name
-   (for example `gatepi`), a user, Wi-Fi and SSH there.
-2. In Home Assistant create a separate user without administrator rights. Log in as that
-   user and create a long-lived access token on the profile page.
-3. Install. There are two ways.
+### Prepare
 
-   From your computer, in this repository:
+1. In Raspberry Pi Imager choose "Raspberry Pi OS Lite (64-bit)". Set the host name `gatepi`,
+   the user `pi`, a password, Wi-Fi and SSH there. Put the card in the Pi and turn it on.
+2. In Home Assistant create a user without administrator rights. Log in as that user and create
+   a long-lived access token on the profile page.
 
-       just deploy pi@gatepi.local
+### Download and copy to the Pi
 
-   Or on the Pi, with an archive from the GitHub release page:
+You download one file on your computer and copy it to the Pi. The file is also on the
+[Releases page](https://github.com/simonepontz/gate-opener/releases/latest). Use your own names
+if you did not choose `pi` and `gatepi`. If `gatepi.local` is not found, use the IP address of
+the Pi. Your router shows it.
+
+#### Mac
+
+Open Terminal and run these commands:
+
+    cd ~/Downloads
+    curl -LO https://github.com/simonepontz/gate-opener/releases/download/v0.2.0/gate-opener-0.2.0-pi.tar.gz
+    scp gate-opener-0.2.0-pi.tar.gz pi@gatepi.local:
+    ssh pi@gatepi.local
+
+#### Windows
+
+Open PowerShell (Windows 10 or 11) and run these commands:
+
+    cd ~\Downloads
+    curl.exe -LO https://github.com/simonepontz/gate-opener/releases/download/v0.2.0/gate-opener-0.2.0-pi.tar.gz
+    scp gate-opener-0.2.0-pi.tar.gz pi@gatepi.local:
+    ssh pi@gatepi.local
+
+#### Linux
+
+Open a terminal and run these commands:
+
+    cd /tmp
+    curl -LO https://github.com/simonepontz/gate-opener/releases/download/v0.2.0/gate-opener-0.2.0-pi.tar.gz
+    scp gate-opener-0.2.0-pi.tar.gz pi@gatepi.local:
+    ssh pi@gatepi.local
+
+### Install
+
+After `ssh` you are on the Pi. The next steps are the same for all computers.
+
+1. Install. The Pi needs internet for this.
 
        tar -xzf gate-opener-0.2.0-pi.tar.gz
        sudo ./gate-opener-0.2.0-pi/install.sh
 
-   The Pi needs internet for this step. The installer downloads the recognition models (19 MB)
-   from their authors, and system packages from Raspberry Pi and Debian.
-4. Answer the questions. The token is not shown while you type.
-5. Check:
+2. Answer the questions. The token is not shown while you type.
+3. Check:
 
        sudo gate-opener doctor
 
-6. Aim the camera. In `/etc/gate-opener/config.yaml` set `web.enabled: true`, and in
+4. Aim the camera. In `/etc/gate-opener/config.yaml` set `web.enabled: true`, and in
    `/etc/gate-opener/secrets.yaml` set `web_password`. Then
    `sudo systemctl restart gate-opener` and open `http://gatepi.local:8080`. The
    white frame is the search area. The whole plate must be inside it where the car stops.
    Change `camera.roi` if it is not. A plate that is cut gets an orange box. If cars stop in
    different places, use [the scan](#search-for-the-plate-in-a-large-area).
-7. Watch the log for some days and nights with `sudo gate-opener logs`. Look for
+5. Watch the log for some days and nights with `sudo gate-opener logs`. Look for
    "dry run: would open".
-8. Stand near the gate and run `sudo gate-opener enable`.
+6. Stand near the gate and run `sudo gate-opener enable`.
 
 The live view is not encrypted. Do not forward its port on the router.
 
@@ -75,7 +108,7 @@ the ribbon camera on a Pi that already works:
 4. Wait 30 seconds and run `sudo gate-opener doctor`. The Camera line must say OK and show
    the picture size. If the size is smaller than 1280x720, the webcam does not give the size
    that the program asks for, and plates are harder to read.
-5. Aim the camera again, as in step 6 of the first installation. The plate widths above are
+5. Aim the camera again, as in step 4 of [Install](#install). The plate widths above are
    for Camera Module 3. With a webcam, read the width in `sudo gate-opener logs`.
 
 ### Choose the USB camera by hand
@@ -178,7 +211,7 @@ sensor also set `skip_when_state: ["on"]`.
 
 ## Upgrade, rollback, removal
 
-- Upgrade: run `just deploy` or `install.sh` of the new version. The settings stay. A
+- Upgrade: download, copy and install the new version in the same way. The settings stay. A
   running service restarts.
 - Rollback: `sudo gate-opener rollback`. The Pi keeps the three newest packages in
   `/var/lib/gate-opener/packages`.
@@ -218,3 +251,7 @@ add it with `sudo systemctl edit gate-opener`:
 | Camera: "the settings say Raspberry Pi camera, but only a USB camera is connected" | Run `sudo gate-opener setup`. Older versions, such as 0.1.0, do not show this message. There the log says "Control FrameDurationLimits is not advertised by libcamera", and doctor can show only "the service has not reported a picture yet". |
 | Camera: "cannot open USB camera" | Is it plugged in? Compare `ls /dev/v4l/by-id/` with `sudo grep -A 2 '^camera:' /etc/gate-opener/config.yaml`. Then run `sudo gate-opener setup`. |
 | `config.yaml`: "Permission denied" | Only root and the service can read it. Put `sudo` before the command. |
+
+## Advanced: build from source
+
+You can build the package yourself from the code. See [Build and release](build.md).

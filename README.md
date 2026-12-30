@@ -12,8 +12,8 @@ car. It has not yet been tested with a real car at a gate. It is made for Italia
 You need a Pi 3 or newer with Raspberry Pi OS Lite (64-bit), based on Debian 13, a
 Raspberry Pi camera or a USB camera, and a gate that is already in Home Assistant.
 
-Download `gate-opener-0.2.0-pi.tar.gz` from the
-[Releases page](https://github.com/simonepontz/gate-opener/releases) to the Pi. Then:
+Download one file and copy it to the Pi. [docs/deploy.md](docs/deploy.md#download-and-copy-to-the-pi)
+has the commands for Mac, Windows and Linux. Then, on the Pi:
 
     tar -xzf gate-opener-0.2.0-pi.tar.gz
     sudo ./gate-opener-0.2.0-pi/install.sh
