@@ -12,7 +12,7 @@ import json
 import re
 import sys
 from collections.abc import Callable, Iterator
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import cv2
@@ -24,6 +24,7 @@ from gate_opener.decision import Decider, Read
 from gate_opener.doctor import ASSETS
 from gate_opener.plates import normalize
 from gate_opener.recognizer import Recognizer
+from gate_opener.search import Search
 
 HERE = Path(__file__).parent
 BASELINE = HERE / "baseline.json"
@@ -147,8 +148,8 @@ def measure() -> dict[str, Score]:
     repeats = range(config.decision.required_reads)
     results: dict[str, Score] = {}
 
-    if PUBLIC_PHOTOS.is_dir():
-        photos = public_photos(re.compile(config.plate_patterns[0]))
+    photos = public_photos(re.compile(config.plate_patterns[0]))
+    if photos:
         recognizer = Recognizer(config.recognition, CENTRE)
         for name, width, centre, level, gamma, noise in (
             ("day, plate 120 px", 120, 640, 1.0, 1.0, 0.01),
@@ -177,9 +178,24 @@ def measure() -> dict[str, Score]:
             results[f"public: {name}"] = score(photos, frames, read, config)
 
     recognizer_full = Recognizer(config.recognition, FULL)
-    for group, photos in own_photos().items():
+    if photos:
+        # The first frame gets a round over the 9 areas, the others follow the plate.
+        scan = replace(config, camera=replace(config.camera, roi=FULL))
+        current: list[Search] = []  # a new one for each photo
+
+        def follow(frame: Frame) -> list[Read]:
+            return [r for r in current[-1].read(frame, active=True) if is_at(r, 1000)]
+
+        for name, width in (("plate 80 px", 80), ("plate 60 px", 60)):
+
+            def film(photo: Photo, rng: np.random.Generator, width: int = width) -> Iterator[Frame]:
+                current.append(Search(scan, recognizer_full, lambda _: False))
+                return (light(scene(photo, width, 1000), 1.0, 1.0, 0.01, rng) for _ in repeats)
+
+            results[f"public: scan of the full picture, day, {name}"] = score(photos, film, follow, config)
+    for group, own in own_photos().items():
         results[f"own: {group}"] = score(
-            photos,
+            own,
             lambda photo, rng: (light(photo.image, 1.0, 1.0, 0.01, rng) for _ in repeats),
             recognizer_full.read,
             config,

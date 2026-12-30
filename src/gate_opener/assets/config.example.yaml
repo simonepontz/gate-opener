@@ -27,6 +27,7 @@ camera:
   # Part of the picture to search: [left, top, width, height] as fractions.
   # Half the width and height finds far more plates than the full picture.
   # Set this so that it covers the place where the car stops.
+  # Leave the street out: an allowed plate that passes there could open the gate.
   roi: [0.25, 0.4, 0.5, 0.5]
 
   # The next four apply to "picamera" only.
@@ -35,6 +36,17 @@ camera:
   gain: null           # fixed gain, null = automatic
   lens_position: null  # Camera Module 3: 1 / distance in metres (4 m = 0.25).
                        # null = continuous autofocus
+
+search:
+  mode: fixed          # "fixed": search camera.roi as one area
+                       # "scan": search many small areas inside camera.roi until a plate is
+                       # found, then only around it. For this, make camera.roi larger.
+  # The next five apply to "scan" only.
+  tile: [0.5, 0.5]     # width and height of each area, as fractions of the whole picture
+  overlap: 0.5         # part that two neighbours share. The full picture then has 9 areas
+  follow_margin: 1.5   # space to search around a found plate, in plate widths
+  lost_after: 3        # search all areas again after this many looks without the plate
+  rescan_s: 5          # also search all areas this often, in case there is a second car
 
 recognition:
   detector_size: 384   # 256 is faster, but misses many plates narrower than 100 px

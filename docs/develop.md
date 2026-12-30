@@ -27,6 +27,7 @@ Set `camera.type: usb` for a webcam, or `file` with a video. git ignores both fi
 | `main.py` | Main loop: picture, motion, recognition, decision, command |
 | `camera.py` | Raspberry Pi camera, USB camera, video file, motion check |
 | `recognizer.py` | Runs the models |
+| `search.py` | Search mode `scan`: which areas to look at in each picture |
 | `plates.py` | Plate text |
 | `decision.py` | When to open. Has no camera, network or clock, so it is easy to test |
 | `hass.py` | Home Assistant |
@@ -50,8 +51,8 @@ Set `camera.type: usb` for a webcam, or `file` with a video. git ignores both fi
 
 | Command | What it checks | Time |
 |---|---|---|
-| `just test` | Plate text, decision rules, settings, setup, doctor, Home Assistant (fake server), live view | 15 s |
-| `just data-test` | Reading quality on real photos | 2 min |
+| `just test` | Plate text, decision rules, search, settings, setup, doctor, Home Assistant (fake server), live view | 25 s |
+| `just data-test` | Reading quality on real photos | 3 min |
 | `just install-test` | The package, in a container | 3 min with emulation |
 
 ### Data test
@@ -78,6 +79,11 @@ It fails if
 | Day, plate 700 px, wider than the search area | 59 of 61 | 58 | 0 |
 | Day, plate 120 px, cut by the search area | 61 of 61 | 61 | 0 |
 | Night filter, plate 100 px | 57 of 61 | 53 | 0 |
+| Scan of the full picture, day, plate 80 px | 60 of 61 | 60 | 0 |
+| Scan of the full picture, day, plate 60 px | 52 of 61 | 51 | 0 |
+
+In the two scan groups the plate is on the right of the picture. One look at the full picture
+instead of a scan reads 21 of 61 plates of 80 px, and none of 60 px.
 
 These numbers are for comparison only. The model may have been trained on these photos,
 and the night filter has no headlights. Expect less at your gate.
