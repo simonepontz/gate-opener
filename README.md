@@ -25,6 +25,9 @@ entity, an access token and the allowed plates. It starts in test mode. Then:
 If you change the camera later, run `sudo gate-opener setup` again. See
 [USB camera](docs/deploy.md#usb-camera).
 
+[docs/setup.md](docs/setup.md) lists the parts to get: Raspberry Pi, camera, Home Assistant and
+gate relay.
+
 [docs/deploy.md](docs/deploy.md) has the full steps, the camera position, upgrades and
 rollback.
 

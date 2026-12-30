@@ -1,5 +1,8 @@
 # Deploy to a Raspberry Pi
 
+No parts yet? Start with [What you need and how to set it up](setup.md). It also covers the gate
+relay.
+
 ## What you need
 
 | Item | Requirement |
