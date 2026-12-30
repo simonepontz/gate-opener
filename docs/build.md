@@ -6,12 +6,13 @@
 
 needs uv, just and `dpkg-deb` (part of Debian and Ubuntu, `brew install dpkg` on macOS,
 WSL on Windows). No Raspberry Pi and no emulation is needed, because nothing is compiled.
-The result is `dist/gate-opener-<version>-pi.tar.gz`, about 63 MB:
+The result is `dist/gate-opener-<version>-pi.tar.gz`, about 48 MB:
 
 | File | Content |
 |---|---|
-| `gate-opener_<version>_arm64.deb` | Program, models, ready-made ARM64 Python libraries, service, list of needed apt packages |
-| `install.sh` | Checks the system and the files, runs apt, keeps a copy for rollback, starts the setup |
+| `gate-opener_<version>_arm64.deb` | Program, ready-made ARM64 Python libraries, service, list of needed apt packages |
+| `models.toml`, `fetch_models.py` | List of the recognition models with their SHA-256, and the script that downloads them |
+| `install.sh` | Checks the system and the files, downloads the models, runs apt, keeps a copy for rollback, starts the setup |
 | `config.example.yaml` | All settings with explanations |
 | `SHA256SUMS` | Checked by `install.sh` |
 
@@ -27,6 +28,9 @@ The result is `dist/gate-opener-<version>-pi.tar.gz`, about 63 MB:
   of the system and to its numpy.
 - The system packages are not in the archive, so the first installation needs internet.
   Bundling them would freeze their security updates.
+- The models are not in the package, because the authors of the detection models do not state
+  a licence for the files. The Pi downloads all models from their authors. This happens before
+  apt runs, so a failed download does not break a version that is already installed.
 - The versions and hashes come from `uv.lock` and `models.toml`. The same commit gives
   the same package.
 
@@ -50,8 +54,8 @@ rolls back and removes it. It needs Docker, and on a PC also ARM emulation (see
 GitHub Actions checks that the tag equals the version, runs all tests including the
 install test, and publishes the same archive that passed.
 
-The archive contains the detection models, whose licence is not clear. Read "Software
-used" in the [README](../README.md) before the first public release.
+The archive does not contain the models. If the authors remove or change a model file, new
+installations of that release stop with a message.
 
 ## GitHub Actions
 

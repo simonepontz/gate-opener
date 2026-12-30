@@ -36,6 +36,8 @@ about 170 px at 3 m. Aim for 80 px or more, and for less than the width of the s
        tar -xzf gate-opener-0.2.0-pi.tar.gz
        sudo ./gate-opener-0.2.0-pi/install.sh
 
+   The Pi needs internet for this step. The installer downloads the recognition models (19 MB)
+   from their authors, and system packages from Raspberry Pi and Debian.
 4. Answer the questions. The token is not shown while you type.
 5. Check:
 
@@ -189,7 +191,8 @@ sensor also set `skip_when_state: ["on"]`.
 
 | Place | Content |
 |---|---|
-| `/usr/lib/gate-opener` | Program, Python libraries, models |
+| `/usr/lib/gate-opener` | Program and Python libraries |
+| `/var/lib/gate-opener` | Recognition models, and older packages for the rollback |
 | `/etc/gate-opener/config.yaml` | Settings and allowed plates |
 | `/etc/gate-opener/secrets.yaml` | Token, readable only by root |
 | `/usr/lib/systemd/system/gate-opener.service` | Service |

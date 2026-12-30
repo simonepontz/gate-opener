@@ -1,12 +1,39 @@
 # What you need and how to set it up
 
-    camera --> Raspberry Pi --> home network --> Home Assistant --> relay --> gate motor
+![The camera sends pictures to the Raspberry Pi. If the plate is on the list, the Pi tells Home Assistant, which switches the relay. The relay is wired to the "open" input of the gate motor.](images/setup.svg)
 
 The Pi reads the plate. Home Assistant receives the command and closes the relay for a moment,
-like a push button. The Pi has no wire to the gate.
+like a push button. The Pi has no wire to the gate. [How it works](how-it-works.md) explains how the
+plate is found and read.
 
 The relay products below were chosen from their data sheets. None has been tested with this
 program. The data was checked on 30 December 2026.
+
+## Example: Pi camera and Shelly 1 Gen4
+
+This example uses the ribbon camera and one relay. The relay runs on 12 V, so there is no 230 V
+next to the gate's control board.
+
+| Place | Parts |
+|---|---|
+| At the camera | Raspberry Pi 3B+ or 4 with its power supply, Camera Module 3 (standard version), microSD card, rainproof box with a clear window, lamp for the night. The camera cable is 20 cm long, so the camera and the Pi share one box. |
+| At the gate motor | Shelly 1 Gen4, stabilized 12 V DC power supply (the relay needs less than 1.2 W), two thin wires to the control board |
+| In the house | Home Assistant on another computer, Wi-Fi at 2.4 GHz that reaches the gate |
+
+![Wiring: plus of the 12 V supply to +12V, minus to ground, I and O to OPEN and COM of the control board. The other terminals stay empty.](images/shelly-wiring.svg)
+
+The terminal names are from [Shelly's page](https://www.shelly.com/blogs/documentation/shelly-1-gen4).
+The ground terminal can have another mark on the relay, so check the wiring for 12 V in the leaflet
+in the box. OPEN and COM are typical names. Look for yours in the manual of the motor. The input must
+be made for a push button without voltage, and carry 30 V DC or less.
+
+In the Shelly app, set automatic OFF to 1 second, and set the relay to stay off after a power cut.
+
+The Shelly appears as a switch in Home Assistant. Turn it into a cover with the helper
+[Change device type of a switch](https://www.home-assistant.io/integrations/switch_as_x). Home
+Assistant explains [how a cover works](https://www.home-assistant.io/integrations/cover). The cover
+shows the state of the relay, not of the gate. So keep automatic OFF on, and use the "open" input of
+the motor.
 
 ## Order of work
 
@@ -29,7 +56,8 @@ Step 2 comes first because the installer of the gate opener asks for the gate en
 | Network | Cable or Wi-Fi, in the same home network as Home Assistant |
 | Outside | A closed box that keeps out rain, and a lamp that lights the plate at night |
 
-You do not install the recognition software by hand. The package contains it.
+You do not install the recognition software by hand. The installer does it, and needs internet
+for that.
 
 ## Camera
 
@@ -148,7 +176,8 @@ gate entity. Give these answers:
 
 | Gate | Gate entity | Entity with the gate state |
 |---|---|---|
-| Relay on an "open only" input | `switch.gate_relay` | Leave empty. `doctor` shows a warning, which is correct for this case. |
+| Relay on an "open only" input, as a cover | `cover.gate` | Not asked. |
+| Relay on an "open only" input, as a switch | `switch.gate_relay` | Leave empty. `doctor` shows a warning, which is correct for this case. |
 | Relay on a step input | `switch.gate_relay` | `binary_sensor.gate`. Also set `skip_when_state: ["on"]` in `/etc/gate-opener/config.yaml`. |
 | Gate with its own integration | `cover.gate` | Not asked. The cover knows its state. |
 

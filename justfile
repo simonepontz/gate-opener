@@ -11,7 +11,7 @@ setup:
 
 # Download the recognition models and check them
 models:
-    uv run --locked python scripts/fetch_models.py
+    uv run --locked python scripts/fetch_models.py models.toml models
 
 # Correct the format of the code
 format:
@@ -43,7 +43,7 @@ data-baseline: models
 check: lint test data-test
 
 # Build dist/gate-opener-<version>-pi.tar.gz for the Raspberry Pi
-package: models
+package:
     uv run --locked python scripts/build_package.py
 
 # Install, upgrade and remove the package in an ARM64 container (needs Docker)
