@@ -3,6 +3,7 @@
 Rules:
 * The text must match an allowed plate exactly. Characters are never "corrected".
 * The same plate must be read in several different frames.
+* A plate that is only partly visible never counts.
 * A confident read that is almost, but not exactly, the allowed plate cancels the
   reads collected so far. This covers a visitor whose plate is one character away.
 * After an opening there is a cooldown, and the plate must leave the view before
@@ -22,6 +23,7 @@ class Read:
     text: str
     confidence: float  # of the weakest character
     box: tuple[int, int, int, int]  # x1, y1, x2, y2 in the full frame
+    cut: bool = False  # part of the plate is outside the picture that was searched
 
     @property
     def width(self) -> int:
@@ -45,10 +47,15 @@ class Decider:
 
     def is_good(self, read: Read) -> bool:
         return (
-            read.confidence >= self._min_confidence
+            not read.cut
+            and read.confidence >= self._min_confidence
             and read.width >= self._min_width
             and any(p.fullmatch(read.text) for p in self._patterns)
         )
+
+    def wanted(self, read: Read) -> bool:
+        """This read counts for an opening. False for a car that already opened the gate."""
+        return self.is_good(read) and read.text in self._allowed and read.text not in self._blocked
 
     def update(self, reads: list[Read], now: float) -> str | None:
         """Add the reads of one frame. Returns a plate if the gate should open."""

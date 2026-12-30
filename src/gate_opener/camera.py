@@ -15,19 +15,25 @@ log = logging.getLogger(__name__)
 
 
 Frame = np.ndarray[Any, Any]
+Box = tuple[int, int, int, int]  # left, top, right, bottom
 
 
 class CameraError(Exception):
     pass
 
 
-def crop(frame: Frame, roi: list[float]) -> tuple[Frame, int, int]:
-    """Cut out the part to search. Returns the view and its left and top position."""
+def search_area(frame: Frame, roi: list[float]) -> Box:
+    """camera.roi in pixels of this frame."""
     height, width = frame.shape[:2]
     left, top = int(roi[0] * width), int(roi[1] * height)
     right = min(width, left + round(roi[2] * width))
     bottom = min(height, top + round(roi[3] * height))
-    return np.ascontiguousarray(frame[top:bottom, left:right]), left, top
+    return left, top, right, bottom
+
+
+def crop(frame: Frame, area: Box) -> Frame:
+    left, top, right, bottom = area
+    return np.ascontiguousarray(frame[top:bottom, left:right])
 
 
 class _Source(Protocol):
@@ -185,10 +191,20 @@ class MotionDetector:
         self._threshold = threshold
         self._previous: Frame | None = None
 
-    def moved(self, frame: Frame) -> bool:
-        small = cv2.resize(frame, (160, 90), interpolation=cv2.INTER_AREA)
+    def moved(self, frame: Frame, parts: list[Box] | None = None) -> bool:
+        """With parts (equal in size), it is enough that one part changed. So a car counts
+        the same in a large search area as in a small one."""
+        height, width = frame.shape[:2]
+        parts = parts or [(0, 0, width, height)]
+        x, y = 160 / (parts[0][2] - parts[0][0]), 90 / (parts[0][3] - parts[0][1])
+        small = cv2.resize(frame, (round(width * x), round(height * y)), interpolation=cv2.INTER_AREA)
         small = cv2.GaussianBlur(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY), (5, 5), 0)
         previous, self._previous = self._previous, small
         if previous is None:
             return True
-        return float(np.mean(cv2.absdiff(small, previous) > 20)) >= self._threshold
+        changed = cv2.absdiff(small, previous) > 20
+        return any(
+            float(np.mean(changed[round(y1 * y) : round(y2 * y), round(x1 * x) : round(x2 * x)]))
+            >= self._threshold
+            for x1, y1, x2, y2 in parts
+        )

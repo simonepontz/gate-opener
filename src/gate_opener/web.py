@@ -10,11 +10,12 @@ from typing import Any
 
 import cv2
 
-from .camera import Camera, CameraError
+from .camera import Camera, CameraError, search_area
 from .config import WebConfig
 from .decision import Read
 
 log = logging.getLogger(__name__)
+GREEN, ORANGE, WHITE = (0, 255, 0), (0, 140, 255), (255, 255, 255)  # blue, green, red
 PAGE = b"""<!doctype html><meta name=viewport content="width=device-width">
 <title>Gate camera</title><body style="margin:0;background:#111">
 <img src="/stream.mjpg" alt="Gate camera" style="width:100%"></body>"""
@@ -23,8 +24,9 @@ PAGE = b"""<!doctype html><meta name=viewport content="width=device-width">
 class LiveView:
     MAX_STREAMS = 2
 
-    def __init__(self, config: WebConfig, password: str, camera: Camera):
+    def __init__(self, config: WebConfig, password: str, camera: Camera, roi: list[float]):
         self._camera = camera
+        self._roi = roi
         self._pause = 1 / config.fps
         self._reads: list[Read] = []
         self._slots = threading.Semaphore(self.MAX_STREAMS)
@@ -97,11 +99,18 @@ class LiveView:
     def jpeg(self, after: int) -> tuple[int, bytes]:
         number, frame = self._camera.next(after)
         frame = frame.copy()
+        left, top, right, bottom = search_area(frame, self._roi)
+        cv2.rectangle(frame, (left, top), (right - 1, bottom - 1), WHITE, 1)
+        cv2.putText(frame, "search area", (left + 6, bottom - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.5, WHITE, 1)
         for read in self._reads:
             x1, y1, x2, y2 = read.box
-            cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
+            colour = ORANGE if read.cut else GREEN
+            cv2.rectangle(frame, (x1, y1), (x2, y2), colour, 2)
             label = f"{read.text} {read.confidence:.2f} {read.width}px"
-            cv2.putText(frame, label, (x1, max(y1 - 8, 16)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
+            if read.cut:
+                label = f"plate cut off {read.width}px"
+            place = max(x1, 4), max(y1 - 8, 16)
+            cv2.putText(frame, label, place, cv2.FONT_HERSHEY_SIMPLEX, 0.6, colour, 2)
         ok, data = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 75])
         if not ok:
             raise CameraError("cannot encode the picture")

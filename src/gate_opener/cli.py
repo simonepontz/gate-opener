@@ -103,6 +103,7 @@ def cmd_image(args: argparse.Namespace) -> int:
 
     from .decision import Decider
     from .recognizer import Recognizer
+    from .search import Search
 
     config = _config_or_default(args.config)
     roi = config.camera.roi if args.roi else [0.0, 0.0, 1.0, 1.0]
@@ -112,11 +113,17 @@ def cmd_image(args: argparse.Namespace) -> int:
         if frame is None:
             print(f"{path}: cannot read this picture")
             continue
-        reads = recognizer.read(frame)
+        if args.roi and config.search.mode == "scan":
+            # The pictures are not a film, so each one gets a full round.
+            reads = Search(config, recognizer, lambda _: False).read(frame, active=True)
+        else:
+            reads = recognizer.read(frame)
         if not reads:
             print(f"{path}: no plate found")
         for read in reads:
-            if not decider.is_good(read):
+            if read.cut:
+                verdict = "rejected (part of the plate is outside the picture)"
+            elif not decider.is_good(read):
                 verdict = "rejected (format, confidence or size)"
             else:
                 verdict = "allowed" if read.text in config.allowed_plates else "not on the list"
@@ -127,11 +134,14 @@ def cmd_image(args: argparse.Namespace) -> int:
 def cmd_bench(args: argparse.Namespace) -> int:
     """Measure the time per picture on this computer."""
     import cv2
+    import numpy as np
 
     from .doctor import ASSETS
     from .recognizer import Recognizer
+    from .search import tiles
 
     config = _config_or_default(args.config)
+    cam, search = config.camera, config.search
     frame = cv2.imread(str(ASSETS / "sample.jpg"))
     if frame is None:
         raise ConfigError("the test picture is missing")
@@ -145,6 +155,10 @@ def cmd_bench(args: argparse.Namespace) -> int:
     rules = config.recognition
     print(f"{platform.machine()}, detector {rules.detector_size}, {rules.threads} threads")
     print(f"median {statistics.median(times) * 1000:.0f} ms per picture, slowest {max(times) * 1000:.0f} ms")
+    if search.mode == "scan":
+        areas = len(tiles(np.empty((cam.height, cam.width)), cam.roi, search.tile, search.overlap))
+        seconds = areas * statistics.median(times)
+        print(f"scan: {areas} areas, about {seconds:.1f} s for a full round")
     print(f"peak memory {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024} MB")
     return 0
 

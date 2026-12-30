@@ -23,10 +23,42 @@
     "wrong_opens": 0,
     "stranger_opens": 0
   },
+  "public: day, plate 700 px, wider than the search area": {
+    "photos": 61,
+    "read": 59,
+    "opens": 58,
+    "wrong": 0,
+    "wrong_opens": 0,
+    "stranger_opens": 0
+  },
+  "public: day, plate 120 px, cut by the search area": {
+    "photos": 61,
+    "read": 61,
+    "opens": 61,
+    "wrong": 0,
+    "wrong_opens": 0,
+    "stranger_opens": 0
+  },
   "public: night filter, plate 100 px": {
     "photos": 61,
     "read": 57,
     "opens": 53,
+    "wrong": 0,
+    "wrong_opens": 0,
+    "stranger_opens": 0
+  },
+  "public: scan of the full picture, day, plate 80 px": {
+    "photos": 61,
+    "read": 60,
+    "opens": 60,
+    "wrong": 0,
+    "wrong_opens": 0,
+    "stranger_opens": 0
+  },
+  "public: scan of the full picture, day, plate 60 px": {
+    "photos": 61,
+    "read": 52,
+    "opens": 51,
     "wrong": 0,
     "wrong_opens": 0,
     "stranger_opens": 0

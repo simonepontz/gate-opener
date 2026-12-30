@@ -6,12 +6,13 @@ import os
 import time
 from pathlib import Path
 
-from .camera import Camera, MotionDetector, crop
+from .camera import Camera, MotionDetector, crop, search_area
 from .config import Config
 from .decision import Decider, Read
 from .hass import HomeAssistant, HomeAssistantError
 from .plates import mask
 from .recognizer import Recognizer
+from .search import Search
 from .web import LiveView
 
 log = logging.getLogger(__name__)
@@ -49,6 +50,9 @@ class App:
             log.warning("allowed_plates is empty: nothing can open the gate")
         self.decider = Decider(config)
         self.recognizer = Recognizer(config.recognition, config.camera.roi)
+        self.search = None
+        if config.search.mode == "scan":
+            self.search = Search(config, self.recognizer, self.decider.wanted)
         self._status = Status()
         self._logged: dict[str, float] = {}
 
@@ -59,7 +63,7 @@ class App:
         view = None
         try:
             if config.web.enabled:
-                view = LiveView(config.web, config.web_password, camera)
+                view = LiveView(config.web, config.web_password, camera, config.camera.roi)
                 log.info("live view on port %d", view.port)
             motion = MotionDetector(config.motion.threshold)
             active_until = last_scan = float("-inf")
@@ -69,17 +73,30 @@ class App:
                 number, frame = camera.next(number)
                 now = time.monotonic()
                 self._status.write(frame.shape[1], frame.shape[0], now)
-                if not config.motion.enabled or motion.moved(crop(frame, config.camera.roi)[0]):
+                area = search_area(frame, config.camera.roi)
+                parts = None
+                if self.search:
+                    left, top = area[:2]
+                    parts = [
+                        (x1 - left, y1 - top, x2 - left, y2 - top)
+                        for x1, y1, x2, y2 in self.search.tiles(frame)
+                    ]
+                if not config.motion.enabled or motion.moved(crop(frame, area), parts):
                     active_until = now + config.motion.hold_s
-                if now > active_until and now - last_scan < config.motion.idle_scan_s:
+                active = now <= active_until
+                if not active and now - last_scan < config.motion.idle_scan_s:
                     time.sleep(0.05)
                     continue
                 last_scan = now
-                reads = self.recognizer.read(frame)
+                reads = self.search.read(frame, active) if self.search else self.recognizer.read(frame)
                 self._status.scan_ms = round((time.monotonic() - now) * 1000)
                 if view:
                     view.show(reads)
                 self.handle(reads, now)
+                if self.search and any(self.decider.wanted(read) for read in reads):
+                    # A round can take longer than hold_s. The car may have stopped meanwhile,
+                    # and its plate must still be read in more pictures.
+                    active_until = max(active_until, time.monotonic() + config.motion.hold_s)
         finally:
             if view:
                 view.close()
