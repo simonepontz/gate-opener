@@ -15,8 +15,8 @@ Raspberry Pi camera or a USB camera, and a gate that is already in Home Assistan
 Download one file and copy it to the Pi. [docs/deploy.md](docs/deploy.md#download-and-copy-to-the-pi)
 has the commands for Mac, Windows and Linux. Then, on the Pi:
 
-    tar -xzf gate-opener-0.2.0-pi.tar.gz
-    sudo ./gate-opener-0.2.0-pi/install.sh
+    tar -xzf gate-opener-0.3.0-pi.tar.gz
+    sudo ./gate-opener-0.3.0-pi/install.sh
 
 The script installs everything, then asks for the Home Assistant address, the gate
 entity, an access token and the allowed plates. It starts in test mode. Then:

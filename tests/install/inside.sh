@@ -83,12 +83,26 @@ gate-opener image $sample > /tmp/read
 grep -q WV374ZT /tmp/read || fail "a failed upgrade broke the installed version"
 cp /tmp/models.toml /tmp/next/models.toml
 sums
+# Make the installed version look like one from before the search settings: they are not in
+# config.yaml, and not in the two copies of the example file in its saved package.
+no_search() { sed -i -e '/^search:/,/^  rescan_s:/d' "$1"; }
+saved=$(echo /var/lib/gate-opener/packages/gate-opener_"$version"_*.deb)
+dpkg-deb -R "$saved" /tmp/older
+no_search /tmp/older/usr/share/gate-opener/config.example.yaml
+no_search /tmp/older/usr/lib/gate-opener/python/gate_opener/assets/config.example.yaml
+dpkg-deb -Znone -b /tmp/older "$saved" >/dev/null
+no_search $config
+cp -p $config /tmp/config.before
 /tmp/next/install.sh --no-setup | tail -n 1
 [ "$(dpkg-query -W -f='${Version}' gate-opener)" = 99.0.0 ] || fail "not upgraded"
-cmp $config /tmp/config.before || fail "the upgrade changed the settings"
-gate-opener rollback >/dev/null
+grep -q '^search:' $config || fail "the upgrade did not add the new settings"
+if diff /tmp/config.before $config | grep '^<'; then fail "the upgrade changed the settings"; fi
+[ "$(rights $config)" = "640 root:gate-opener" ] || fail "rights of config.yaml after the upgrade"
+gate-opener doctor || fail "doctor after the upgrade"
+gate-opener rollback | grep "older version does not know it: search" || fail "rollback kept unknown settings"
 [ "$(dpkg-query -W -f='${Version}' gate-opener)" = "$version" ] || fail "not rolled back"
-cmp $config /tmp/config.before || fail "the rollback changed the settings"
+diff -B /tmp/config.before $config || fail "the rollback changed the settings"
+[ "$(rights /etc/gate-opener/config.yaml.99.0.0)" = "640 root:root" ] || fail "rights of the saved config.yaml"
 
 say "a damaged file is refused"
 echo x >> /tmp/next/gate-opener_99.0.0_arm64.deb

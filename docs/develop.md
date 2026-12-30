@@ -33,6 +33,7 @@ Set `camera.type: usb` for a webcam, or `file` with a video. git ignores both fi
 | `hass.py` | Home Assistant |
 | `web.py` | Live view |
 | `config.py`, `settings.py` | Read the settings, change single values |
+| `update.py` | Adds new settings to an old `config.yaml`, removes them for a rollback |
 | `cli.py`, `setup.py`, `doctor.py` | Commands |
 
 ## Rules to keep
@@ -46,6 +47,18 @@ Set `camera.type: usb` for a webcam, or `file` with a video. git ignores both fi
 - A plate that is cut off never counts. The recognizer looks at it a second time in a wider
   part of the picture. That is a new reading, not a correction, and must pass the same
   limits.
+
+## Add or change a setting
+
+A new setting goes into `config.py` and `assets/config.example.yaml`, with a comment. Its
+standard value must keep the program working as before. Nothing else is needed: an upgrade
+compares `config.yaml` with the example file and adds what is missing, from any older version.
+It writes nothing if the settings would then mean something else.
+
+This does not cover a setting that gets another name or is deleted. The program refuses names
+that it does not know, so the first such change also needs a step in `update.py`, before
+`load()`. `tests/unit/configs` has the example file of each release, and the tests upgrade and
+roll back all of them.
 
 ## Tests
 
