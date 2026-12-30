@@ -2,7 +2,7 @@
 
 A Raspberry Pi camera reads the number plate of a car at your gate. If the plate is on
 your list, the program asks Home Assistant to open the gate. The recognition runs on the
-Pi. No external server is used, and pictures are not stored.
+Pi. After the installation no external server is used, and pictures are not stored.
 
 Status: it runs on a Raspberry Pi 3 with a camera, and has read a plate from a picture of a
 car. It has not yet been tested with a real car at a gate. It is made for Italian plates (`AB123CD`).
@@ -11,6 +11,9 @@ car. It has not yet been tested with a real car at a gate. It is made for Italia
 
 You need a Pi 3 or newer with Raspberry Pi OS Lite (64-bit), based on Debian 13, a
 Raspberry Pi camera or a USB camera, and a gate that is already in Home Assistant.
+
+Download `gate-opener-0.2.0-pi.tar.gz` from the
+[Releases page](https://github.com/simonepontz/gate-opener/releases) to the Pi. Then:
 
     tar -xzf gate-opener-0.2.0-pi.tar.gz
     sudo ./gate-opener-0.2.0-pi/install.sh
@@ -24,6 +27,10 @@ entity, an access token and the allowed plates. It starts in test mode. Then:
 
 If you change the camera later, run `sudo gate-opener setup` again. See
 [USB camera](docs/deploy.md#usb-camera).
+
+[docs/setup.md](docs/setup.md) lists the parts to get: Raspberry Pi, camera, Home Assistant and
+gate relay. [docs/how-it-works.md](docs/how-it-works.md) explains with pictures how a plate is found
+and read.
 
 [docs/deploy.md](docs/deploy.md) has the full steps, the camera position, upgrades and
 rollback.
@@ -64,10 +71,10 @@ You need [uv](https://docs.astral.sh/uv/) and [just](https://just.systems/).
 | [picamera2](https://pypi.org/project/picamera2/), Raspberry Pi camera, from apt | BSD 2-Clause |
 
 The code in this repository has the [MIT licence](LICENSE). The models are not stored
-here. `just models` downloads them from their authors.
+here, and the package for the Raspberry Pi does not contain them. The installer and
+`just models` download them from their authors.
 
 The authors of the detection models do not state a licence for the model files. The code
 of their repository is MIT, but the models were
 [trained with a changed copy of YOLOv9](https://github.com/ankandrew/open-image-models/issues/22),
-which is GPL-3.0. The Raspberry Pi package contains these files. Settle this before you
-publish a package for other people.
+which is GPL-3.0. Settle this before you give these files to other people.

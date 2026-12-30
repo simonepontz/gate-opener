@@ -31,6 +31,12 @@ debs=(gate-opener_*_arm64.deb)
 if [ ! -f "${debs[0]}" ] || [ ${#debs[@]} != 1 ]; then stop "expected one gate-opener .deb file in this folder"; fi
 deb=${debs[0]}
 
+# The models come from their authors, not from this archive. This step is before the
+# installation, so that a failed download leaves a working older version alone.
+command -v python3 >/dev/null || apt-get install -y -qq python3 ca-certificates >/dev/null
+python3 -I "$PWD/fetch_models.py" models.toml /var/lib/gate-opener/models \
+    || stop "the recognition models are missing. Check the internet connection and run this again."
+
 # apt reads the list of needed system packages from the .deb and installs them.
 echo "Updating the package lists"
 apt-get update -qq || echo "warning: could not update the package lists, trying with the present ones"

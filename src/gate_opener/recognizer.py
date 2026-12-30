@@ -23,8 +23,9 @@ def models_folder() -> Path:
     """The models are files on disk. Nothing is downloaded while the program runs."""
     if folder := os.environ.get("GATE_OPENER_MODELS"):
         return Path(folder)
-    installed = Path("/usr/lib/gate-opener/models")
-    return installed if installed.is_dir() else Path(__file__).parents[2] / "models"
+    if Path(__file__).is_relative_to("/usr/lib/gate-opener"):
+        return Path("/var/lib/gate-opener/models")  # install.sh puts them there
+    return Path(__file__).parents[2] / "models"
 
 
 class Recognizer:
@@ -33,7 +34,9 @@ class Recognizer:
         detector_path = folder / DETECTOR.format(size=config.detector_size)
         for path in (detector_path, folder / OCR, folder / OCR_CONFIG):
             if not path.is_file():
-                raise ConfigError(f"model file missing: {path}")
+                raise ConfigError(
+                    f"model file missing: {path}. Run install.sh again (with the source code: just models)"
+                )
 
         from fast_alpr import ALPR
         from open_image_models.detection.core.yolo_v9.inference import YoloV9Detector

@@ -15,7 +15,10 @@ say "install"
 mkdir /tmp/work
 tar -xzf /dist/gate-opener-*-pi.tar.gz -C /tmp/work
 folder=$(echo /tmp/work/gate-opener-*)
+dpkg-deb -c "$folder"/*.deb > /tmp/content
+if grep -E 'yolo-v9|cct_xs' /tmp/content; then fail "a model is in the package"; fi
 "$folder/install.sh" --no-setup
+[ "$(rights /var/lib/gate-opener/models/cct_xs_v2_global.onnx)" = "644 root:root" ] || fail "rights of the models"
 version=$(dpkg-query -W -f='${Version}' gate-opener)
 gate-opener --version | grep -Fx "$version"
 [ "$(rights $config)" = "640 root:gate-opener" ] || fail "rights of config.yaml"
@@ -68,9 +71,18 @@ say "upgrade and rollback"
 dpkg-deb -R "$folder"/gate-opener_*.deb /tmp/newer
 sed -i 's/^Version: .*/Version: 99.0.0/' /tmp/newer/DEBIAN/control
 mkdir /tmp/next
-cp "$folder/install.sh" /tmp/next
+cp "$folder"/{install.sh,fetch_models.py,models.toml} /tmp/next
 dpkg-deb -Znone -b /tmp/newer /tmp/next/gate-opener_99.0.0_arm64.deb >/dev/null
-(cd /tmp/next && sha256sum gate-opener_* install.sh > SHA256SUMS)
+sums() { (cd /tmp/next && sha256sum gate-opener_* install.sh fetch_models.py models.toml > SHA256SUMS); }
+cp /tmp/next/models.toml /tmp/models.toml
+sed -i 's/^sha256 = "8031/sha256 = "0000/' /tmp/next/models.toml
+sums
+if /tmp/next/install.sh --no-setup 2>/dev/null; then fail "wrong model accepted"; fi
+[ "$(dpkg-query -W -f='${Version}' gate-opener)" = "$version" ] || fail "upgraded without the models"
+gate-opener image $sample > /tmp/read
+grep -q WV374ZT /tmp/read || fail "a failed upgrade broke the installed version"
+cp /tmp/models.toml /tmp/next/models.toml
+sums
 /tmp/next/install.sh --no-setup | tail -n 1
 [ "$(dpkg-query -W -f='${Version}' gate-opener)" = 99.0.0 ] || fail "not upgraded"
 cmp $config /tmp/config.before || fail "the upgrade changed the settings"

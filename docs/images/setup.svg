@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="450" height="565" viewBox="0 0 360 452" role="img" aria-label="The camera is connected to the Raspberry Pi. The Pi sends an open command over the home network to Home Assistant. Home Assistant switches the relay. The relay is wired to the open input of the gate motor." font-family="Barlow,Arial,sans-serif" fill="#fff" font-size="14">
+<rect width="360" height="452" fill="#0a3ca8"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#ff7a1a"/></marker></defs>
+<g fill="none" stroke="#ff7a1a" stroke-width="3">
+<path d="M128 74H222" marker-end="url(#a)"/><path d="M284 124V174" marker-end="url(#a)"/><path d="M226 224H76V324" marker-end="url(#a)"/></g>
+<path d="M138 370H222M138 380H222" stroke="#ff7a1a" stroke-width="2.5"/>
+<g fill="#fff"><rect x="14" y="24" width="114" height="100" rx="8"/><rect x="226" y="24" width="120" height="100" rx="8"/><rect x="226" y="178" width="120" height="96" rx="8"/><rect x="14" y="328" width="124" height="96" rx="8"/><rect x="222" y="328" width="124" height="96" rx="8"/></g>
+<g fill="none" stroke="#0a3ca8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<rect x="46" y="38" width="50" height="34" rx="5"/><circle cx="71" cy="55" r="10"/>
+<rect x="260" y="36" width="52" height="38" rx="4"/><rect x="278" y="47" width="16" height="16"/><path d="M268 36v5M276 36v5M284 36v5M292 36v5M300 36v5"/>
+<path d="M260 214 286 192 312 214M267 210V230H305V210"/>
+
+<rect x="48" y="340" width="56" height="38" rx="4"/><path d="M56 360h12l16-9M84 360h12"/>
+<path d="M246 378V342M322 378V342M246 350H322M246 370H322M259 350v20M272 350v20M285 350v20M298 350v20M311 350v20"/></g>
+<g fill="#11151f" text-anchor="middle" font-weight="600" font-size="14">
+<text x="71" y="94">Camera</text><text x="286" y="94">Raspberry Pi</text><text x="286" y="250">Home Assistant</text><text x="76" y="398">Relay</text><text x="284" y="398">Gate motor</text></g>
+<g fill="#3b4356" text-anchor="middle" font-size="13">
+<text x="71" y="112">ribbon or USB</text><text x="286" y="112">reads the plate</text><text x="286" y="266">other computer</text><text x="76" y="415">closes for 1 s</text><text x="284" y="415">"open" input</text></g>
+<g font-size="14"><text x="175" y="62" text-anchor="middle">pictures</text><text x="276" y="154" text-anchor="end">plate is on the list</text><text x="180" y="360" text-anchor="middle">2 wires</text><text x="86" y="250">command to the relay</text><text x="86" y="268">Wi-Fi or cable</text></g>
+</svg>

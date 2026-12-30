@@ -1,5 +1,5 @@
-# The recognition models. "just models" downloads them and checks the SHA-256,
-# so a changed file upstream stops the build.
+# The recognition models. "just models" and the installer on the Pi download them from
+# their authors and check the SHA-256, so a changed file upstream is refused.
 
 [[file]]
 name = "yolo-v9-t-384-license-plates-end2end.onnx"

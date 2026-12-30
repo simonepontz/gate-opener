@@ -75,15 +75,7 @@ def python_libraries(target: Path) -> None:
 
 
 def package_tree(root: Path) -> None:
-    library = root / "usr/lib/gate-opener"
-    python_libraries(library / "python")
-    models = library / "models"
-    models.mkdir()
-    for entry in tomllib.loads((ROOT / "models.toml").read_text())["file"]:
-        data = (ROOT / "models" / entry["name"]).read_bytes()
-        if hashlib.sha256(data).hexdigest() != entry["sha256"]:
-            raise SystemExit(f"error: models/{entry['name']} is not the expected file. Run: just models")
-        (models / entry["name"]).write_bytes(data)
+    python_libraries(root / "usr/lib/gate-opener/python")
     share = root / "usr/share/gate-opener"
     share.mkdir(parents=True)
     for name in ("config.example.yaml", "secrets.example.yaml"):
@@ -130,6 +122,9 @@ def build_archive(version: str, deb: Path, epoch: int) -> Path:
     shutil.copy(deb, folder)
     shutil.copy(PACKAGING / "install.sh", folder)
     shutil.copy(PACKAGING / "README.txt", folder)
+    # The models are not in the package: their authors do not state a licence for all of them.
+    shutil.copy(ROOT / "models.toml", folder)
+    shutil.copy(ROOT / "scripts/fetch_models.py", folder)
     shutil.copy(ROOT / "src/gate_opener/assets/config.example.yaml", folder)
     sums = "".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in files(folder))
     (folder / "SHA256SUMS").write_text(sums)
