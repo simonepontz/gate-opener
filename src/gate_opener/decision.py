@@ -53,6 +53,10 @@ class Decider:
             and any(p.fullmatch(read.text) for p in self._patterns)
         )
 
+    def wanted(self, read: Read) -> bool:
+        """This read counts for an opening. False for a car that already opened the gate."""
+        return self.is_good(read) and read.text in self._allowed and read.text not in self._blocked
+
     def update(self, reads: list[Read], now: float) -> str | None:
         """Add the reads of one frame. Returns a plate if the gate should open."""
         for plate in list(self._blocked):

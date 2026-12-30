@@ -80,8 +80,9 @@ def test_second_look_keeps_the_other_plates(look):
 
 def test_wider_area_stays_inside_the_picture():
     area = 320, 180, 960, 540
-    small = wider_area(FRAME, area, [(900, 300, 960, 330)])
+    picture = 0, 0, 1280, 720
+    small = wider_area(picture, area, [(900, 300, 960, 330)])
     assert small[2] - small[0] == 640  # not larger, or small plates are missed
-    assert wider_area(FRAME, area, [(320, 200, 960, 440)])[::2] == (0, 1280)
-    x1, y1, x2, y2 = wider_area(FRAME, area, [(1200, 600, 1280, 700)])
+    assert wider_area(picture, area, [(320, 200, 960, 440)])[::2] == (0, 1280)
+    x1, y1, x2, y2 = wider_area(picture, area, [(1200, 600, 1280, 700)])
     assert 0 <= x1 < x2 <= 1280 and 0 <= y1 < y2 <= 720

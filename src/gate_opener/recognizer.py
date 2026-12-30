@@ -66,26 +66,31 @@ class Recognizer:
         self._roi = roi
 
     def read(self, frame: Frame) -> list[Read]:
-        """Read the plates in the search area.
+        """Read the plates in the search area."""
+        return self.look(frame, search_area(frame, self._roi), (0, 0, frame.shape[1], frame.shape[0]))
 
-        A plate can be larger than the search area, or lie across its edge. The model then
+    def look(self, frame: Frame, area: Box, limit: Box) -> list[Read]:
+        """Read the plates in one area.
+
+        A plate can be larger than the area, or lie across its edge. The model then
         sees half a plate and reads nonsense. So a plate near the edge is looked for once
-        more, in a wider part of the picture. Other pictures take no extra time.
+        more, in a wider part of the picture, inside the limit. Other pictures take no extra
+        time.
         """
-        area = search_area(frame, self._roi)
-        reads = self._read_area(frame, area)
+        reads = self.read_area(frame, area)
         doubtful = [read.box for read in reads if near_edge(read.box, area)]
         if not doubtful:
             return reads
-        wider = wider_area(frame, area, doubtful)
+        wider = wider_area(limit, area, doubtful)
         if wider == area:
             return reads
-        # The wider part can show plates outside the search area. Those are not wanted, so
+        # The wider part can show plates outside the area. Those are not wanted, so
         # only what is found at the place of a doubtful plate counts, and replaces it.
-        second = [r for r in self._read_area(frame, wider) if any(overlap(r.box, b) for b in doubtful)]
+        second = [r for r in self.read_area(frame, wider) if any(overlap(r.box, b) for b in doubtful)]
         return [r for r in reads if not any(overlap(r.box, s.box) for s in second)] + second
 
-    def _read_area(self, frame: Frame, area: Box) -> list[Read]:
+    def read_area(self, frame: Frame, area: Box) -> list[Read]:
+        """One look. A plate at the edge of the area is marked as cut."""
         reads = []
         for result in self._alpr.predict(crop(frame, area)):
             text = normalize(result.ocr.text) if result.ocr else ""
@@ -116,10 +121,10 @@ def overlap(a: Box, b: Box) -> bool:
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
-def wider_area(frame: Frame, area: Box, plates: list[Box]) -> Box:
-    """A part of the frame around these plates, at least as large as the search area.
+def wider_area(limit: Box, area: Box, plates: list[Box]) -> Box:
+    """A part of the limit around these plates, at least as large as the area.
 
-    It is not simply the whole frame: there the model misses plates narrower than 150 px.
+    It is not simply the whole picture: there the model misses plates narrower than 150 px.
     """
     left, top = min(b[0] for b in plates), min(b[1] for b in plates)
     right, bottom = max(b[2] for b in plates), max(b[3] for b in plates)
@@ -128,11 +133,11 @@ def wider_area(frame: Frame, area: Box, plates: list[Box]) -> Box:
     width = max(area[2] - area[0], 2 * plate)
     height = max(area[3] - area[1], 2 * (bottom - top))
 
-    def place(centre: int, size: int, limit: int) -> tuple[int, int]:
-        size = min(size, limit)
-        start = min(max(centre - size // 2, 0), limit - size)
+    def place(centre: int, size: int, low: int, high: int) -> tuple[int, int]:
+        size = min(size, high - low)
+        start = min(max(centre - size // 2, low), high - size)
         return start, start + size
 
-    x1, x2 = place((left + right) // 2, width, frame.shape[1])
-    y1, y2 = place((top + bottom) // 2, height, frame.shape[0])
+    x1, x2 = place((left + right) // 2, width, limit[0], limit[2])
+    y1, y2 = place((top + bottom) // 2, height, limit[1], limit[3])
     return x1, y1, x2, y2

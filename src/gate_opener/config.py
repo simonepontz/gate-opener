@@ -1,6 +1,7 @@
 """Load and check config.yaml and secrets.yaml."""
 
 import logging
+import math
 import os
 import re
 import stat
@@ -16,6 +17,7 @@ log = logging.getLogger(__name__)
 
 
 SYSTEM_CONFIG = Path("/etc/gate-opener/config.yaml")
+MAX_AREAS = 16  # a round must stay much shorter than decision.window_s and rearm_s
 
 
 class ConfigError(Exception):
@@ -34,6 +36,16 @@ class CameraConfig:
     shutter_us: int | None = None
     gain: float | None = None
     lens_position: float | None = None
+
+
+@dataclass
+class SearchConfig:
+    mode: str = "fixed"
+    tile: list[float] = field(default_factory=lambda: [0.5, 0.5])
+    overlap: float = 0.5
+    follow_margin: float = 1.5
+    lost_after: int = 3
+    rescan_s: float = 5
 
 
 @dataclass
@@ -87,6 +99,7 @@ class Config:
     dry_run: bool = True
     log_unknown_plates: bool = False
     camera: CameraConfig = field(default_factory=CameraConfig)
+    search: SearchConfig = field(default_factory=SearchConfig)
     recognition: RecognitionConfig = field(default_factory=RecognitionConfig)
     decision: DecisionConfig = field(default_factory=DecisionConfig)
     motion: MotionConfig = field(default_factory=MotionConfig)
@@ -133,6 +146,7 @@ def load(path: Path) -> Config:
     raw = _read_yaml(path)
     sections = {
         "camera": CameraConfig,
+        "search": SearchConfig,
         "recognition": RecognitionConfig,
         "decision": DecisionConfig,
         "motion": MotionConfig,
@@ -155,6 +169,35 @@ def load(path: Path) -> Config:
     config: Config = _section(Config, "config", raw)
     _check(config)
     return config
+
+
+def areas_along(length: float, size: float, overlap: float) -> int:
+    """How many areas of this size cover the length, when neighbours share `overlap` of it."""
+    if size >= length:
+        return 1
+    # An area more for the last 2 percent, or for a rounding error, is not worth its time.
+    return max(2, 1 + math.ceil((length - size) / (size * (1 - overlap)) - 0.02))
+
+
+def _check_search(search: SearchConfig, roi: list[float]) -> None:
+    if search.mode not in ("fixed", "scan"):
+        raise ConfigError("search.mode must be fixed or scan")
+    if not isinstance(search.tile, list) or len(search.tile) != 2 or not all(0 < t <= 1 for t in search.tile):
+        raise ConfigError("search.tile must be [width, height], fractions of the picture")
+    if not 0 <= search.overlap < 1:
+        raise ConfigError("search.overlap must be 0 or more, and less than 1")
+    if not 0.5 <= search.follow_margin <= 10:
+        raise ConfigError("search.follow_margin must be between 0.5 and 10")
+    if search.lost_after < 1:
+        raise ConfigError("search.lost_after must be 1 or more")
+    if search.rescan_s <= 0:
+        raise ConfigError("search.rescan_s must be more than 0")
+    across, down = (areas_along(roi[2 + i], search.tile[i], search.overlap) for i in (0, 1))
+    if search.mode == "scan" and across * down > MAX_AREAS:
+        raise ConfigError(
+            f"the search settings give {across * down} areas ({across} x {down}), the limit is {MAX_AREAS}. "
+            "Use a larger search.tile, less search.overlap or a smaller camera.roi"
+        )
 
 
 def _check(config: Config) -> None:
@@ -194,6 +237,7 @@ def _check(config: Config) -> None:
         or roi[1] + roi[3] > 1.001
     ):
         raise ConfigError("camera.roi must be [left, top, width, height], fractions inside 0 to 1")
+    _check_search(config.search, roi)
 
     if config.recognition.detector_size not in (256, 384):
         raise ConfigError("recognition.detector_size must be 256 or 384")

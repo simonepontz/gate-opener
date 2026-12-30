@@ -5,7 +5,7 @@ import sys
 import pytest
 import yaml
 
-from gate_opener.config import ConfigError, load
+from gate_opener.config import ConfigError, SearchConfig, load
 from gate_opener.doctor import ASSETS
 from gate_opener.settings import set_plates, set_value, write
 
@@ -37,12 +37,30 @@ def test_example_is_valid_and_safe(tmp_path):
         ("enabled: false ", "enabled: true ", "web_password"),
         ("[0.25, 0.4, 0.5, 0.5]", "[0.5, 0.0, 0.8, 1.0]", "roi"),
         ("detector_size: 384", "detector_size: 300", "256 or 384"),
+        ("mode: fixed", "mode: scann", "fixed or scan"),
+        ("tile: [0.5, 0.5]", "tile: [0.5, 0]", "tile"),
+        ("tile: [0.5, 0.5]", "tile: 0.5", "tile"),
+        ("overlap: 0.5", "overlap: 1", "overlap"),
+        ("lost_after: 3", "lost_after: 0", "lost_after"),
     ],
 )
 def test_wrong_config_is_refused(tmp_path, old, new, message):
     assert old in EXAMPLE
     with pytest.raises(ConfigError, match=message):
         load(save(tmp_path, EXAMPLE.replace(old, new)))
+
+
+def test_old_config_without_search_section_stays_fixed(tmp_path):
+    start, end = EXAMPLE.index("search:\n"), EXAMPLE.index("recognition:\n")
+    loaded = load(save(tmp_path, EXAMPLE[:start] + EXAMPLE[end:]))
+    assert loaded.search == load(save(tmp_path)).search == SearchConfig(mode="fixed")
+
+
+def test_too_many_areas_are_refused(tmp_path):
+    scan = EXAMPLE.replace("mode: fixed", "mode: scan").replace("[0.25, 0.4, 0.5, 0.5]", "[0, 0, 1, 1]")
+    assert load(save(tmp_path, scan)).search.mode == "scan"
+    with pytest.raises(ConfigError, match=r"49 areas \(7 x 7\)"):
+        load(save(tmp_path, scan.replace("tile: [0.5, 0.5]", "tile: [0.25, 0.25]")))
 
 
 def test_secrets_are_not_printed(tmp_path):

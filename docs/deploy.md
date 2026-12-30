@@ -30,8 +30,8 @@ about 170 px at 3 m. Aim for 80 px or more, and for less than the width of the s
 
    Or on the Pi, with an archive from the GitHub release page:
 
-       tar -xzf gate-opener-0.1.1-pi.tar.gz
-       sudo ./gate-opener-0.1.1-pi/install.sh
+       tar -xzf gate-opener-0.2.0-pi.tar.gz
+       sudo ./gate-opener-0.2.0-pi/install.sh
 
 4. Answer the questions. The token is not shown while you type.
 5. Check:
@@ -42,7 +42,8 @@ about 170 px at 3 m. Aim for 80 px or more, and for less than the width of the s
    `/etc/gate-opener/secrets.yaml` set `web_password`. Then
    `sudo systemctl restart gate-opener` and open `http://gatepi.local:8080`. The
    white frame is the search area. The whole plate must be inside it where the car stops.
-   Change `camera.roi` if it is not. A plate that is cut gets an orange box.
+   Change `camera.roi` if it is not. A plate that is cut gets an orange box. If cars stop in
+   different places, use [the scan](#search-for-the-plate-in-a-large-area).
 7. Watch the log for some days and nights with `sudo gate-opener logs`. Look for
    "dry run: would open".
 8. Stand near the gate and run `sudo gate-opener enable`.
@@ -59,7 +60,52 @@ The live view is not encrypted. Do not forward its port on the router.
 | `sudo gate-opener enable` / `disable` | Leaves test mode / goes back to test mode. |
 | `sudo gate-opener rollback` | Installs the previous version again. |
 | `gate-opener image photo.jpg` | Reads a photo. |
-| `gate-opener bench` | Measures speed and memory. |
+| `gate-opener bench` | Measures speed and memory. In `scan` mode also the time to search all areas. |
+
+## Search for the plate in a large area
+
+The program finds narrow plates only in a small area. With `mode: fixed`, the standard, it
+searches `camera.roi` as one area, so `roi` must be small and the car must always stop in the
+same place.
+
+With `mode: scan` it searches many small areas inside `roi`, and then only around the plate it
+found. The car can stop in different places, and `roi` can be large. In
+`/etc/gate-opener/config.yaml`, change `roi` under `camera:`, and change the `search:` section.
+If your file is from a version before 0.2.0, add the section:
+
+    camera:
+      roi: [0.0, 0.3, 1.0, 0.7]    # everything except the top 30%
+
+    search:
+      mode: scan
+      tile: [0.5, 0.5]             # size of each area, as fractions of the whole picture
+      overlap: 0.5                 # part that two neighbours share
+      follow_margin: 1.5           # space around the found plate, in plate widths
+      lost_after: 3                # looks without the plate before a new search
+      rescan_s: 5                  # also search all areas this often
+
+Then run `sudo systemctl restart gate-opener`.
+
+Leave the street out of `roi`. An allowed plate that passes there could open the gate.
+
+What happens:
+
+1. Something moves inside `roi`. All areas are searched in the same picture: 6 in this
+   example, 9 with `roi: [0.0, 0.0, 1.0, 1.0]`. The search starts where a plate was seen last,
+   and stops early if it reads an allowed plate.
+2. In the next pictures only the space around the plate is searched. The gate opens by the
+   same rules as in `fixed`, by default after 3 reads within 10 seconds.
+3. After 3 looks without the plate, all areas are searched again. This also happens every
+   5 seconds while a plate is followed, in case there is a second car.
+4. When nothing has moved for `motion.hold_s`, the program looks every `motion.idle_scan_s`
+   at the last known plates and at one more area. This keeps a parked car known.
+
+Searching all areas takes 6 or 9 times as long as one look. `sudo gate-opener bench` shows the
+time on your Pi. If it is more than 5 seconds, make `roi` smaller or `tile` larger. The log
+also says when a search is that slow. The program refuses settings that give more than 16
+areas.
+
+`sudo gate-opener image --roi photo.jpg` tries these settings on a photo.
 
 ## Gate types
 

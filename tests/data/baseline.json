@@ -46,5 +46,21 @@
     "wrong": 0,
     "wrong_opens": 0,
     "stranger_opens": 0
+  },
+  "public: scan of the full picture, day, plate 80 px": {
+    "photos": 61,
+    "read": 60,
+    "opens": 60,
+    "wrong": 0,
+    "wrong_opens": 0,
+    "stranger_opens": 0
+  },
+  "public: scan of the full picture, day, plate 60 px": {
+    "photos": 61,
+    "read": 52,
+    "opens": 51,
+    "wrong": 0,
+    "wrong_opens": 0,
+    "stranger_opens": 0
   }
 }
