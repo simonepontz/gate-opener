@@ -40,8 +40,8 @@ the Pi. Your router shows it.
 Open Terminal and run these commands:
 
     cd ~/Downloads
-    curl -LO https://github.com/simonepontz/gate-opener/releases/download/v0.2.0/gate-opener-0.2.0-pi.tar.gz
-    scp gate-opener-0.2.0-pi.tar.gz pi@gatepi.local:
+    curl -LO https://github.com/simonepontz/gate-opener/releases/download/v0.3.0/gate-opener-0.3.0-pi.tar.gz
+    scp gate-opener-0.3.0-pi.tar.gz pi@gatepi.local:
     ssh pi@gatepi.local
 
 #### Windows
@@ -49,8 +49,8 @@ Open Terminal and run these commands:
 Open PowerShell (Windows 10 or 11) and run these commands:
 
     cd ~\Downloads
-    curl.exe -LO https://github.com/simonepontz/gate-opener/releases/download/v0.2.0/gate-opener-0.2.0-pi.tar.gz
-    scp gate-opener-0.2.0-pi.tar.gz pi@gatepi.local:
+    curl.exe -LO https://github.com/simonepontz/gate-opener/releases/download/v0.3.0/gate-opener-0.3.0-pi.tar.gz
+    scp gate-opener-0.3.0-pi.tar.gz pi@gatepi.local:
     ssh pi@gatepi.local
 
 #### Linux
@@ -58,8 +58,8 @@ Open PowerShell (Windows 10 or 11) and run these commands:
 Open a terminal and run these commands:
 
     cd /tmp
-    curl -LO https://github.com/simonepontz/gate-opener/releases/download/v0.2.0/gate-opener-0.2.0-pi.tar.gz
-    scp gate-opener-0.2.0-pi.tar.gz pi@gatepi.local:
+    curl -LO https://github.com/simonepontz/gate-opener/releases/download/v0.3.0/gate-opener-0.3.0-pi.tar.gz
+    scp gate-opener-0.3.0-pi.tar.gz pi@gatepi.local:
     ssh pi@gatepi.local
 
 ### Install
@@ -68,8 +68,8 @@ After `ssh` you are on the Pi. The next steps are the same for all computers.
 
 1. Install. The Pi needs internet for this.
 
-       tar -xzf gate-opener-0.2.0-pi.tar.gz
-       sudo ./gate-opener-0.2.0-pi/install.sh
+       tar -xzf gate-opener-0.3.0-pi.tar.gz
+       sudo ./gate-opener-0.3.0-pi/install.sh
 
 2. Answer the questions. The token is not shown while you type.
 3. Check:
@@ -159,8 +159,7 @@ same place.
 
 With `mode: scan` it searches many small areas inside `roi`, and then only around the plate it
 found. The car can stop in different places, and `roi` can be large. In
-`/etc/gate-opener/config.yaml`, change `roi` under `camera:`, and change the `search:` section.
-If your file is from a version before 0.2.0, add the section:
+`/etc/gate-opener/config.yaml`, change `roi` under `camera:`, and `mode` under `search:`:
 
     camera:
       roi: [0.0, 0.3, 1.0, 0.7]    # everything except the top 30%
@@ -211,10 +210,13 @@ sensor also set `skip_when_state: ["on"]`.
 
 ## Upgrade, rollback, removal
 
-- Upgrade: download, copy and install the new version in the same way. The settings stay. A
-  running service restarts.
+- Upgrade: download, copy and install the new version in the same way. Your settings
+  stay. New settings are added to `config.yaml` with the value that changes nothing, and the
+  installer shows their names. A running service restarts.
 - Rollback: `sudo gate-opener rollback`. The Pi keeps the three newest packages in
-  `/var/lib/gate-opener/packages`.
+  `/var/lib/gate-opener/packages`. Settings that the older version does not know are removed
+  from `config.yaml`. The complete file is saved next to it, for example as
+  `config.yaml.0.3.0`.
 - Remove: `sudo apt remove gate-opener` keeps the settings, `sudo apt purge gate-opener`
   deletes them with the token.
 - A new Debian version has another Python version. Then a new package is needed, and apt

@@ -8,9 +8,11 @@ if [ "$1" = configure ]; then
     if getent group video >/dev/null; then adduser gate-opener video; fi
 
     mkdir -p /etc/gate-opener /var/lib/gate-opener/packages
-    # Existing settings are never touched. New options have a default in the program.
     if [ ! -e /etc/gate-opener/config.yaml ]; then
         install -m 640 -g gate-opener /usr/share/gate-opener/config.example.yaml /etc/gate-opener/config.yaml
+    else
+        # Adds settings that are new in this version. Never changes a value, never stops the upgrade.
+        gate-opener update-config || echo "config.yaml was not changed. New settings use their standard values."
     fi
     if [ ! -e /etc/gate-opener/secrets.yaml ]; then
         install -m 600 /usr/share/gate-opener/secrets.example.yaml /etc/gate-opener/secrets.yaml

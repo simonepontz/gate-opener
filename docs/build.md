@@ -50,9 +50,10 @@ rolls back and removes it. It needs Docker, and on a PC also ARM emulation (see
 ## Release
 
 1. Change `version` in `pyproject.toml`, run `uv lock`, change the version in the commands of
-   `README.md` and `docs/deploy.md`, and merge to `main`.
+   `README.md` and `docs/deploy.md`. If the settings changed, copy `config.example.yaml` to
+   `tests/unit/configs/<version>.yaml`. Merge to `main`.
 2. On GitHub open [Actions, Release](https://github.com/simonepontz/gate-opener/actions/workflows/release.yml),
-   press "Run workflow" and keep the branch `main`. Pushing a tag such as `v0.2.0` does the same.
+   press "Run workflow" and keep the branch `main`. Pushing a tag such as `v0.3.0` does the same.
 
 GitHub Actions takes the version from `pyproject.toml`, runs all tests including the install
 test, creates the tag and publishes the same archive that passed.

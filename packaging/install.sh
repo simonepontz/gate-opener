@@ -57,5 +57,5 @@ if grep -q '^  entity_id: null' /etc/gate-opener/config.yaml; then
         echo "Installed. Next: sudo gate-opener setup"
     fi
 else
-    echo "Installed. The settings were kept. Next: sudo gate-opener doctor"
+    echo "Installed. Your settings were kept. Next: sudo gate-opener doctor"
 fi

@@ -5,6 +5,7 @@ import logging
 import os
 import platform
 import resource
+import shutil
 import signal
 import statistics
 import subprocess
@@ -85,16 +86,42 @@ def previous_package(folder: Path, installed: str) -> Path | None:
     return best[1] if best else None
 
 
+def cmd_update_config(args: argparse.Namespace) -> int:
+    from . import update
+
+    _need_root(args.config)
+    added = update.upgrade(args.config)
+    print(f"config.yaml: {'added ' + ', '.join(added) if added else 'has all settings'}")
+    return 0
+
+
 def cmd_rollback(args: argparse.Namespace) -> int:
+    from . import settings, update
+
     _need_root(SYSTEM_CONFIG)
     query = ["dpkg-query", "-W", "-f=${Version}", "gate-opener"]
     installed = subprocess.run(query, capture_output=True, text=True, check=True).stdout
     package = previous_package(PACKAGES, installed)
     if package is None:
         raise ConfigError(f"no version older than {installed} is saved in {PACKAGES}")
-    print(f"Going back from {installed} to {package.name}")
+    # A version refuses settings that it does not know, so they must go first.
+    old = SYSTEM_CONFIG.read_text(encoding="utf-8")
+    example = update.EXAMPLE.read_text(encoding="utf-8")
+    text, removed = update.remove_unknown(old, example, update.example_in(package))
+    if removed:
+        copy = SYSTEM_CONFIG.with_name(f"config.yaml.{installed}")
+        shutil.copy2(SYSTEM_CONFIG, copy)
+        shutil.chown(copy, "root", "root")
+        settings.write(SYSTEM_CONFIG, text)
+        print(f"Removed from config.yaml, because the older version does not know it: {', '.join(removed)}")
+        print(f"The complete file is saved as {copy}")
+    print(f"Going back from {installed} to {package.name}", flush=True)
     command = ["apt-get", "install", "-y", "--no-install-recommends", "--allow-downgrades", str(package)]
-    os.execvp(command[0], command)  # noqa: S606
+    code = subprocess.run(command, check=False).returncode
+    if code and removed:
+        settings.write(SYSTEM_CONFIG, old)
+        print("The rollback failed. config.yaml is as before.")
+    return code
 
 
 def cmd_image(args: argparse.Namespace) -> int:
@@ -180,6 +207,7 @@ def _parser() -> argparse.ArgumentParser:
         ("logs", cmd_logs, "follow what the service reads"),
         ("enable", cmd_mode, "leave test mode: allowed plates open the gate"),
         ("disable", cmd_mode, "back to test mode"),
+        ("update-config", cmd_update_config, "add new settings to config.yaml (an upgrade does this)"),
         ("rollback", cmd_rollback, "install the previous version again"),
         ("run", cmd_run, "watch the camera (the service does this)"),
     ):
