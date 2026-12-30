@@ -16,6 +16,10 @@ The result is `dist/gate-opener-<version>-pi.tar.gz`, about 48 MB:
 | `config.example.yaml` | All settings with explanations |
 | `SHA256SUMS` | Checked by `install.sh` |
 
+Build it and install it on a Pi with one command:
+
+    just deploy pi@gatepi.local
+
 ## Why it is made this way
 
 - The needed system packages are in `packaging/debian/control`, not in a script. apt
@@ -45,14 +49,13 @@ rolls back and removes it. It needs Docker, and on a PC also ARM emulation (see
 
 ## Release
 
-1. Change `version` in `pyproject.toml`, run `uv lock`, and merge to `main`.
-2. Tag it:
+1. Change `version` in `pyproject.toml`, run `uv lock`, change the version in the commands of
+   `README.md` and `docs/deploy.md`, and merge to `main`.
+2. On GitHub open [Actions, Release](https://github.com/simonepontz/gate-opener/actions/workflows/release.yml),
+   press "Run workflow" and keep the branch `main`. Pushing a tag such as `v0.2.0` does the same.
 
-       git tag v0.2.0
-       git push origin v0.2.0
-
-GitHub Actions checks that the tag equals the version, runs all tests including the
-install test, and publishes the same archive that passed.
+GitHub Actions takes the version from `pyproject.toml`, runs all tests including the install
+test, creates the tag and publishes the same archive that passed.
 
 The archive does not contain the models. If the authors remove or change a model file, new
 installations of that release stop with a message.
@@ -62,6 +65,6 @@ installations of that release stop with a message.
 | Workflow | When | Jobs |
 |---|---|---|
 | `ci.yml` | Pull request, push to `main` | lint and unit tests, data test, package, install test on an ARM64 computer |
-| `release.yml` | Tag `v*` | version check, all of `ci.yml`, publish |
+| `release.yml` | "Run workflow", or tag `v*` | version check, all of `ci.yml`, publish |
 
 In a private repository these jobs use the minutes of your GitHub plan.
