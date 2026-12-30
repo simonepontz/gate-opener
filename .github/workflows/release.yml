@@ -1,7 +1,8 @@
 name: Release
 
-# git tag v1.2.3 && git push origin v1.2.3
+# The button "Run workflow" on the Actions page, or: git tag v1.2.3 && git push origin v1.2.3
 on:
+  workflow_dispatch:
   push:
     tags: ["v*"]
 
@@ -12,21 +13,33 @@ jobs:
   version:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: The tag must equal the version in pyproject.toml
+      - name: Take the version from pyproject.toml. A pushed tag must be equal
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)
-          test "v$version" = "$GITHUB_REF_NAME" || { echo "::error::tag $GITHUB_REF_NAME, but pyproject.toml has $version"; exit 1; }
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::run it on the branch main"; exit 1; }
+            tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$version" --jq '.[].ref')
+            if grep -Fxq "refs/tags/v$version" <<<"$tags"; then echo "::error::v$version exists already. Change the version in pyproject.toml"; exit 1; fi
+          elif [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME, but pyproject.toml has $version"; exit 1
+          fi
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
   checks:
     needs: version
     uses: ./.github/workflows/ci.yml
 
   publish:
-    needs: checks
+    needs: [version, checks]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -40,4 +53,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes dist/*
+          TAG: ${{ needs.version.outputs.tag }}
+        # Creates the tag on the tested commit if it does not exist yet.
+        run: gh release create "$TAG" --target "$GITHUB_SHA" --generate-notes dist/*
