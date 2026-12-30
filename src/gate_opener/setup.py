@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from . import settings
+from .camera import is_usb
 from .config import Config, ConfigError, load
 from .hass import SERVICES, HomeAssistant, HomeAssistantError
 from .plates import normalize
@@ -18,7 +19,7 @@ def find_camera() -> tuple[str, int | str]:
     try:
         from picamera2 import Picamera2
 
-        if any("usb" not in str(c.get("Id", "")).lower() for c in Picamera2.global_camera_info()):
+        if any(not is_usb(c) for c in Picamera2.global_camera_info()):
             return "picamera", 0
     except Exception as err:  # libcamera raises many types, and a USB camera may still work
         print(f"  (Raspberry Pi camera check: {err})")
